@@ -1,0 +1,16 @@
+course_id: sup-onboarding
+version: demo-v1
+role: SUP
+title: DEMO · Hướng dẫn SUP
+provenance: DEMO
+lessons:
+  - target_screen: acceptance
+    step:
+      step_id: demo-sup-read-review
+      title: Đọc kết quả hậu kiểm mẫu
+      instruction: Đối soát kết quả hậu kiểm trong hồ sơ kiểm thử.
+      completion_criterion:
+        kind: demo_event
+        predicate_id: demo.review.read
+        description: Có kết quả đọc hậu kiểm đúng lượt nộp trong hồ sơ mẫu.
+      source_ids: [demo.guide.sup]

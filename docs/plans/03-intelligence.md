@@ -71,3 +71,11 @@
 
 - [ ] Chạy `uv run --locked --offline pytest tests/intelligence/test_registry.py tests/intelligence/test_guide.py tests/intelligence/test_planner.py -q`, lint và scope checker, lưu exit code và số test. Đối chiếu [coverage matrix](coverage.md) trước review.
 - [ ] Kiểm source grounding, authorization trước side effects, typed failure, provenance và offline isolation. Handoff `docs/handoffs/03-intelligence.md` ghi constructor/import, files, known gaps, CR, commit SHA và cách tái chạy.
+
+### Checklist triển khai trên baseline đã khóa
+
+- [x] `PolicyRegistry.load(workspace)` trước composition. Kiểm schema, danh mục 20/26, DAG, source manifest, allowlist và hash policy bằng `test_registry.py`. Chặn YAML trùng khóa và prompt vượt trần byte.
+- [x] `CourseGuide` qua `GuidePort`. Kiểm course PM/SUP unavailable, fixture có predicate đáng tin, next/resume/scope/provenance và version với `test_guide.py`. 07 ghép persistence qua `GuideProgressStore` khi có adapter.
+- [x] `PolicyPlanner.plan(...)` qua `IntelligencePort`, `samples_for(...)` và template từ DTO đã xác minh. Kiểm exact/negation, project override, role, chọn tối thiểu, Mobile, nguồn PROPOSED, dữ liệu thiếu và output bằng `test_planner.py`.
+- [x] Review theo file độc lập, sửa phát hiện và chạy fresh lane/full Python, Ruff, mypy, schema và ownership. Chứng cứ trong [handoff](../handoffs/03-intelligence.md).
+- [ ] Commit local theo danh sách file đã review. Stage exit 128 do sandbox từ chối tạo `index.lock` ở Git metadata của worktree.
