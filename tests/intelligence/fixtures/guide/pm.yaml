@@ -1,0 +1,42 @@
+course_id: pm-onboarding
+version: demo-v1
+role: PM
+title: DEMO · Hướng dẫn PM
+provenance: DEMO
+lessons:
+  - target_screen: projects
+    step:
+      step_id: demo-pm-create-project
+      title: Kiểm chứng tạo dự án mẫu
+      instruction: Dùng môi trường kiểm thử để xác nhận bản đọc lại dự án mẫu.
+      completion_criterion:
+        kind: demo_event
+        predicate_id: demo.project.created
+        description: Đã có bản đọc lại dự án mẫu vừa tạo.
+      source_ids: [demo.guide.pm]
+  - target_screen: surveys
+    requires: [demo-pm-create-project]
+    step:
+      step_id: demo-pm-check-survey
+      title: Kiểm tra khảo sát mẫu
+      instruction: Đọc trạng thái khảo sát của dự án mẫu khi có khảo sát áp dụng.
+      precondition:
+        kind: demo_event
+        predicate_id: demo.survey.applicable
+        description: Dự án mẫu có khảo sát áp dụng.
+      completion_criterion:
+        kind: demo_event
+        predicate_id: demo.survey.checked
+        description: Đã đọc lại trạng thái khảo sát của dự án mẫu.
+      source_ids: [demo.guide.pm]
+  - target_screen: timeline
+    requires: [demo-pm-create-project]
+    step:
+      step_id: demo-pm-read-timeline
+      title: Đọc timeline mẫu
+      instruction: Đọc timeline của dự án mẫu.
+      completion_criterion:
+        kind: demo_event
+        predicate_id: demo.timeline.read
+        description: Có kết quả đọc timeline đúng dự án mẫu.
+      source_ids: [demo.guide.pm]

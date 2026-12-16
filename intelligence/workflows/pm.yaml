@@ -1,0 +1,57 @@
+course_id: pm-onboarding
+version: current-v1
+role: PM
+title: Hướng dẫn vận hành dự án cho PM
+provenance: VERIFIED
+unavailable_reason: Chưa khả dụng. Cần xác minh quyền theo hồ sơ, dữ liệu đọc lại và nguồn chứng cứ hoàn thành.
+modules:
+  - module_id: pm-project-setup
+    title: Thiết lập dự án
+    screens: [projects]
+    note: Danh mục và chi tiết có route. Cần đọc lại bản ghi đã tạo và kiểm quyền dự án trước khi xác nhận.
+    source_ids: [web-source.src.app.tsx, web-source.src.api.services.projectservice.ts, web-docs.docs.specs.17_10.02_business-workflows.02_project-road-geometry-and-pavement.md]
+  - module_id: pm-alignment
+    title: Tim tuyến và phân đoạn
+    screens: [alignment]
+    note: Kiểm phiên bản tuyến, phân đoạn và quyền hồ sơ trước khi hướng dẫn.
+    source_ids: [web-source.src.app.tsx, web-docs.docs.specs.17_10.02_business-workflows.02_project-road-geometry-and-pavement.md]
+  - module_id: pm-survey
+    title: Khảo sát Drone
+    screens: [surveys]
+    note: Tách kế hoạch, bộ dữ liệu, tác vụ xử lý và kết quả. Đọc lại biên nhận bộ dữ liệu chỉ xác nhận dữ liệu đã nhận.
+    source_ids: [web-source.src.api.services.surveyplanningservice.ts, web-docs.docs.specs.17_10.02_business-workflows.05_drone-survey-dataset-and-processing.md, "mobile-source.app.(drone).upload.tsx"]
+  - module_id: pm-reports-and-ai
+    title: Báo cáo và hộp thư AI
+    screens: [reports, ai_review]
+    note: Màn có route. Cần căn cứ đầu vào, phạm vi và độ đầy đủ khi đọc số liệu hoặc kết quả AI.
+    source_ids: [web-source.src.app.tsx, web-docs.docs.specs.17_10.02_business-workflows.04_candidate-decisions-and-defect.md]
+  - module_id: pm-defect-verification
+    title: Xác minh Defect
+    screens: [ai_review]
+    note: Ứng viên AI và chứng cứ Reporter đi qua quyết định xác minh. Cần đọc lại kết luận đúng hồ sơ.
+    source_ids: [web-source.src.app.tsx, web-docs.docs.specs.17_10.02_business-workflows.03_reporter-evidence-and-incidentcase.md, web-docs.docs.specs.17_10.02_business-workflows.04_candidate-decisions-and-defect.md]
+  - module_id: pm-fast-track
+    title: Fast Track
+    screens: [fast_track]
+    note: Baseline nguồn gán PM xác nhận cuối Fast Track theo policy và điều kiện hồ sơ.
+    source_ids: [web-source.src.app.tsx, web-docs.docs.specs.17_10.02_business-workflows.08_fasttrack-policy-and-confirmation.md]
+  - module_id: pm-normal
+    title: Phương án NORMAL
+    screens: [repair_proposals]
+    note: PM chuẩn bị phương án. Cần đọc phiên bản gói và xác nhận trạng thái do người dùng chuyển.
+    source_ids: ["web-source.src.pages.(pm).repairproposals.tsx", web-docs.docs.specs.17_10.02_business-workflows.07_normal-repair-and-acceptance.md]
+  - module_id: pm-crew
+    title: Phân công và theo dõi Crew
+    screens: [field_tasks]
+    note: PM phân công sau khi đủ điều kiện. Lượt nộp hợp lệ cần biên nhận và bản đọc lại, kể cả khi Crew làm offline.
+    source_ids: [web-source.src.app.tsx, web-docs.docs.specs.17_10.02_business-workflows.07_normal-repair-and-acceptance.md, "mobile-source.app.(crew).sync.tsx"]
+  - module_id: pm-review
+    title: PM hậu kiểm hạng mục
+    screens: [acceptance]
+    note: Đối soát lượt nộp, chứng cứ đo và quyết định PM trên từng hạng mục. NORMAL có bước SUP xác nhận cuối riêng.
+    source_ids: [web-source.src.api.services.acceptanceservice.ts, web-docs.docs.specs.17_10.02_business-workflows.06_field-inspection-and-measurements.md, web-docs.docs.specs.17_10.02_business-workflows.07_normal-repair-and-acceptance.md]
+  - module_id: pm-timeline
+    title: Timeline dự án
+    screens: [timeline]
+    note: Timeline có route. Các nhánh phụ thuộc điều kiện từng hồ sơ và có thể chạy song song.
+    source_ids: [web-source.src.app.tsx, web-docs.docs.specs.17_10.04_web-business-flows.md]

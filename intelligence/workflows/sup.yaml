@@ -1,0 +1,47 @@
+course_id: sup-onboarding
+version: current-v1
+role: SUP
+title: Hướng dẫn giám sát dự án cho SUP
+provenance: VERIFIED
+unavailable_reason: Chưa khả dụng. Cần xác minh quyền theo hồ sơ, dữ liệu đọc lại và nguồn chứng cứ hoàn thành.
+modules:
+  - module_id: sup-project-alignment
+    title: Dự án, tim tuyến và phân đoạn
+    screens: [projects, alignment]
+    note: Danh mục dự án và Alignment có route. Cần xác minh membership và phiên bản tuyến trước khi đọc hồ sơ.
+    source_ids: [web-source.src.app.tsx, web-source.src.api.services.projectservice.ts, web-docs.docs.specs.17_10.02_business-workflows.02_project-road-geometry-and-pavement.md]
+  - module_id: sup-survey
+    title: Theo dõi khảo sát Drone
+    screens: [surveys]
+    note: Đối soát nhiệm vụ, bộ dữ liệu và kết quả xử lý riêng. Upload không cho biết vị trí hoặc việc OP đã trở về.
+    source_ids: [web-source.src.api.services.surveyplanningservice.ts, web-docs.docs.specs.17_10.02_business-workflows.05_drone-survey-dataset-and-processing.md, "mobile-source.app.(drone).upload.tsx"]
+  - module_id: sup-reports-ai-and-cases
+    title: Báo cáo, hộp thư AI và Case
+    screens: [reports, ai_review, incidents]
+    note: Có màn Case và AI inbox. Quyền điều phối, yêu cầu bổ sung và kết luận từng hồ sơ cần xác minh riêng.
+    source_ids: [web-source.src.app.tsx, web-docs.docs.specs.17_10.02_business-workflows.03_reporter-evidence-and-incidentcase.md, web-docs.docs.specs.17_10.02_business-workflows.04_candidate-decisions-and-defect.md, "mobile-source.app.(reporter).track.tsx"]
+  - module_id: sup-fast-track
+    title: Theo dõi Fast Track
+    screens: [fast_track]
+    note: Quyền xác nhận cuối Fast Track thuộc PM theo baseline. Cơ chế thông báo cho SUP còn gap.
+    source_ids: [web-source.src.app.tsx, web-docs.docs.specs.17_10.02_business-workflows.08_fasttrack-policy-and-confirmation.md]
+  - module_id: sup-normal-approval
+    title: SUP xem xét phương án NORMAL
+    screens: [repair_proposals]
+    note: SUP xem xét approve hoặc trả phương án NORMAL theo quy trình. Cần trạng thái đọc lại đúng phiên bản gói.
+    source_ids: [web-source.src.app.tsx, "web-source.src.pages.(pm).repairproposals.tsx", web-docs.docs.specs.17_10.02_business-workflows.07_normal-repair-and-acceptance.md]
+  - module_id: sup-crew-and-pm-review
+    title: Theo dõi Crew nộp và PM hậu kiểm
+    screens: [field_tasks, acceptance]
+    note: Theo dõi lượt nộp của Crew và quyết định PM theo từng hạng mục. Đồng bộ hoặc upload không tự xác nhận hoàn tất.
+    source_ids: [web-source.src.app.tsx, web-source.src.api.services.acceptanceservice.ts, web-docs.docs.specs.17_10.02_business-workflows.07_normal-repair-and-acceptance.md, "mobile-source.app.(crew).sync.tsx"]
+  - module_id: sup-normal-acceptance
+    title: SUP xác nhận cuối NORMAL
+    screens: [acceptance]
+    note: Đối soát phiên bản lượt nộp và hậu kiểm hiện tại trước khi xác nhận. Cần đọc lại xác nhận cuối từ nguồn có quyền.
+    source_ids: ["web-source.src.pages.(sup).acceptancelist.tsx", "web-source.src.pages.(sup).evidence-closeout.acceptancelabels.ts", web-source.src.api.services.acceptanceservice.ts, web-docs.docs.specs.17_10.02_business-workflows.07_normal-repair-and-acceptance.md]
+  - module_id: sup-timeline
+    title: Timeline và việc chờ giám sát
+    screens: [timeline]
+    note: Timeline có route. Đối chiếu trạng thái và nguồn theo từng hồ sơ; quá hạn không tự đóng việc.
+    source_ids: [web-source.src.app.tsx, web-docs.docs.specs.17_10.04_web-business-flows.md]
