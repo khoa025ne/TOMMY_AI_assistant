@@ -1,0 +1,52 @@
+{
+  "disabledReason": "unconfigured",
+  "model": { "maskedCandidate": "••••-demo", "disabledReason": "unconfigured" },
+  "knowledge": {
+    "status": "ready",
+    "generation": "fixture-index-1",
+    "approved_sources": 3,
+    "indexed_chunks": 12,
+    "as_of": "2026-12-16T02:30:00Z"
+  },
+  "registry": {
+    "ruleCount": 2,
+    "skillCount": 2,
+    "activeRuleIds": ["ask_missing_scope", "cite_verified_source"],
+    "activeSkillIds": ["project_brief", "guide_step"]
+  },
+  "usage": {
+    "from_time": "2026-12-15T17:00:00Z",
+    "to_time": "2026-12-16T02:30:00Z",
+    "usage": {
+      "model_attempts": 0, "model_successes": 0, "input_tokens": null, "output_tokens": null,
+      "retrieval_calls": 1, "reported_vnd": null, "estimated_vnd": null
+    }
+  },
+  "evaluation": {
+    "report_id": "fixture-eval-1", "executed_at": "2026-12-16T02:30:00Z", "evaluation_type": "offline_contract",
+    "passed": 5, "failed": 0, "blocked": 1, "not_run": 2
+  },
+  "traces": [
+    {
+      "turnId": "demo-turn-01",
+      "report": {
+        "trace_id": "fixture-trace-1",
+        "events": [
+          { "trace_id": "fixture-trace-1", "timestamp": "2026-12-16T02:00:00Z", "kind": "context", "duration_ms": 8, "status": "ok" },
+          { "trace_id": "fixture-trace-1", "timestamp": "2026-12-16T02:00:00.008Z", "kind": "retrieval", "duration_ms": 24, "status": "ok" },
+          { "trace_id": "fixture-trace-1", "timestamp": "2026-12-16T02:00:00.032Z", "kind": "model", "duration_ms": 0, "status": "unavailable" },
+          { "trace_id": "fixture-trace-1", "timestamp": "2026-12-16T02:00:00.033Z", "kind": "turn", "duration_ms": 33, "status": "partial" }
+        ]
+      }
+    },
+    {
+      "turnId": "demo-turn-02",
+      "report": {
+        "trace_id": "fixture-trace-2",
+        "events": [
+          { "trace_id": "fixture-trace-2", "timestamp": "2026-12-15T09:30:00Z", "kind": "context", "duration_ms": 6, "status": "denied" }
+        ]
+      }
+    }
+  ]
+}
