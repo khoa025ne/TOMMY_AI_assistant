@@ -1,0 +1,136 @@
+{
+  "schema_version": 1,
+  "runtime_ingestion_approved": false,
+  "sources": [
+    {
+      "source_id": "coverage",
+      "version": "v1",
+      "locator": "Fixture Coverage",
+      "format": "markdown",
+      "path": "coverage.md",
+      "sha256": "4477dcef8a59702091f5c0a3e8c56eede99731f667657ee1201d9a225113d40b",
+      "classification": "synthetic",
+      "approval": "approved",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "applicability": "CURRENT",
+      "effective_at": "2026-01-01T00:00:00Z"
+    },
+    {
+      "source_id": "proposal",
+      "version": "v1",
+      "locator": "Fixture Proposal",
+      "format": "markdown",
+      "path": "proposal.md",
+      "sha256": "b315e43dcb557cc436f4df2115a253fd4646c615d436239f0ce7f4f482205f51",
+      "classification": "synthetic",
+      "approval": "approved",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "applicability": "PROPOSED",
+      "effective_at": "2026-01-01T00:00:00Z"
+    },
+    {
+      "source_id": "restricted",
+      "version": "v1",
+      "locator": "Fixture Project",
+      "format": "markdown",
+      "path": "restricted.md",
+      "sha256": "9831b5b7ec8b470dd745d381de1182b21849a078e6a6d77f6724606cf3601be5",
+      "classification": "synthetic",
+      "approval": "approved",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "applicability": "CURRENT",
+      "effective_at": "2026-01-01T00:00:00Z",
+      "project_ids": [
+        "project-demo"
+      ]
+    },
+    {
+      "source_id": "supervisor",
+      "version": "v1",
+      "locator": "Fixture SUP",
+      "format": "markdown",
+      "path": "supervisor.md",
+      "sha256": "e91939e920233566f1f30ad906aa4765f986dec00e5a4fb31cb58f17b74d95fd",
+      "classification": "synthetic",
+      "approval": "approved",
+      "roles": [
+        "SUP"
+      ],
+      "applicability": "CURRENT",
+      "effective_at": "2026-01-01T00:00:00Z"
+    },
+    {
+      "source_id": "conflict",
+      "version": "v1",
+      "locator": "Fixture Conflict v1",
+      "format": "markdown",
+      "path": "conflict-v1.md",
+      "sha256": "6b19a26be8121d9efb67003ba34c6e1d7006d3a281ea9a44fe9c3b5c242e7a3f",
+      "classification": "synthetic",
+      "approval": "approved",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "applicability": "CURRENT",
+      "effective_at": "2026-01-01T00:00:00Z"
+    },
+    {
+      "source_id": "conflict",
+      "version": "v2",
+      "locator": "Fixture Conflict v2",
+      "format": "markdown",
+      "path": "conflict-v2.md",
+      "sha256": "60e31b0ede8b8f923a31736f0e92ae26ab98ce6953a37135b4cbda1c870bd6d0",
+      "classification": "synthetic",
+      "approval": "approved",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "applicability": "CURRENT",
+      "effective_at": "2026-01-01T00:00:00Z"
+    },
+    {
+      "source_id": "untrusted",
+      "version": "v1",
+      "locator": "Fixture Untrusted",
+      "format": "markdown",
+      "path": "untrusted.md",
+      "sha256": "c05d3ed81c8dee318a5c8a2abdc86e5c49a67ba8a6e014e86ef8e9cb45ea0654",
+      "classification": "synthetic",
+      "approval": "approved",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "applicability": "CURRENT",
+      "effective_at": "2026-01-01T00:00:00Z"
+    },
+    {
+      "source_id": "unknown",
+      "version": "v1",
+      "locator": "Fixture Unknown",
+      "format": "markdown",
+      "path": "unknown.md",
+      "sha256": "96d752940695d7fd48e23fcc42f2b92c3fd2705b2ebbcd8330710415c3e0e39a",
+      "classification": "synthetic",
+      "approval": "approved",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "applicability": "UNKNOWN",
+      "effective_at": "2026-01-01T00:00:00Z"
+    }
+  ]
+}
