@@ -73,3 +73,10 @@
 
 - [ ] Chạy `uv run --locked --offline pytest tests/tools/test_capabilities.py tests/tools/test_executor.py tests/tools/test_actions_routing.py -q`, lint và scope checker, lưu exit code và số test. Đối chiếu [coverage matrix](coverage.md) trước review.
 - [ ] Kiểm source grounding, authorization trước side effects, typed failure, provenance và offline isolation. Handoff `docs/handoffs/04-tools.md` ghi constructor/import, files, known gaps, CR, commit SHA và cách tái chạy.
+
+## Checklist thực thi tại baseline 21b40ea8
+
+- [x] Catalog `SourceCapabilities.get` và inventory YAML bao phủ registry. Phân biệt source snapshot, đề xuất, lỗ hổng và fixture opt-in. Kiểm TOOL-01/02/12 và đối chiếu locator từ audit độc lập.
+- [x] `ScopedToolExecutor.execute` theo một turn, kiểm revision, actor, role, entity, capability và budget. `MockRoadGuardRead.read` chỉ nhận MockTransport, kiểm từng record và chiếu qua `projections.py`. Kiểm TOOL-03..09, lỗi upstream, replay song song và cancel.
+- [x] `ActionRegistry.validate/resolve` đối chiếu action do server cấp, tái kiểm khi click. `DisabledRouting.route` và `FixtureRouting.route` chỉ chiếu kết quả đã cấp quyền. Kiểm TOOL-10/11, draft, handoff và report cùng scope.
+- [x] Review spec, security, source, owner boundary. Gate fresh toàn bộ Python, schema và scope đã chạy. Kết quả Git và giới hạn ghi ở handoff.

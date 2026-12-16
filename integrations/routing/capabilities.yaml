@@ -1,0 +1,33 @@
+version: "1.0.0"
+capability: routing
+live:
+  status: disabled
+  runtime_verified: false
+  provider: null
+  route_link: null
+  blocked_by:
+    - Owner opt-in for lane 08 and data sharing scope
+    - Routing provider, retention, quotas and pricing
+    - Verified source for origin and destination, project and task binding
+    - Provider support for travel mode, shortest versus fastest and verified links
+    - HTTPS host allowlist with explicit redirect and error policy
+demo:
+  status: configured_by_explicit_opt_in
+  authority: A server grant binds the exact coordinates, mode and preference to the actor, session, project, entity and revision.
+  source: 04-route-fixture-v1
+  provenance: DEMO
+  origin:
+    latitude: 0.0
+    longitude: 0.0
+  destination:
+    latitude: 0.02
+    longitude: 0.03
+  supported_modes: [walk, car]
+  unsupported_modes: [motorcycle]
+  preferences: [shortest, fastest]
+  metrics: [distance_m, eta_s]
+  max_evidence_age_seconds: 900
+  network: disabled
+  geometry: unavailable
+  verified_route_link: unavailable
+  handoff: Draft text with scoped route evidence or explicit missing values. The recipient label is supplied as draft text.
