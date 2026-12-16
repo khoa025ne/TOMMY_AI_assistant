@@ -71,3 +71,11 @@
 
 - [ ] Chạy `uv run --locked --offline pytest tests/knowledge/test_catalog.py tests/knowledge/test_index.py tests/knowledge/test_retrieval.py -q`, lint và scope checker, lưu exit code và số test. Đối chiếu [coverage matrix](coverage.md) trước review.
 - [ ] Kiểm source grounding, authorization trước side effects, typed failure, provenance và offline isolation. Handoff `docs/handoffs/02-knowledge.md` ghi constructor/import, files, known gaps, CR, commit SHA và cách tái chạy.
+
+## Checklist thực thi tại worktree 02
+
+- [x] Intake. `load_catalog(path, root, expected_sha256, demo=False)` ghim digest catalog từ bên duyệt. Catalog Setup chỉ hỗ trợ audit 49 mục research-only. `chunk_source(asset, target_chars)` giữ điều kiện, bảng, trạng thái và operation. Kiểm hash, traversal/symlink, giới hạn parser, định danh và trích dẫn.
+- [x] Index. `SQLiteKnowledgeIndex(path).rebuild(catalog, ...)` tạo generation ổn định, chỉ cập nhật nguồn đổi, thu hồi nguồn bỏ, áp dụng trong một transaction. Kiểm cache, vector typed, rollback và network guard.
+- [x] Retrieval. `SQLiteRetriever(index).retrieve(query)` triển khai frozen port. Lọc metadata trước khi nạp text/vector hoặc dùng FTS. Kiểm exact enum, tiếng Việt, typo có từ neo, opt-in, evidence budget và xung đột.
+- [x] CLI và benchmark. `audit/ingest/rebuild/search/status` thao tác cục bộ, ghi DB cần opt-in. Đo fixture có đáp án độc lập và p50/p95 ở 100/1.000/10.000 chunks.
+- [x] Audit/review chỉ đọc và fresh full gate Python. [Bằng chứng và tình trạng cập nhật nhánh](../handoffs/02-knowledge.md).
