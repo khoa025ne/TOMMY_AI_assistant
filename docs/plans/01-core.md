@@ -99,3 +99,11 @@
 
 - [ ] Chạy `uv run --locked --offline pytest tests/core/test_provider.py tests/core/test_budget.py tests/core/test_storage.py tests/core/test_turns.py tests/core/test_telemetry.py -q`, lint và scope checker, lưu exit code và số test. Đối chiếu [coverage matrix](coverage.md) trước review.
 - [ ] Kiểm source grounding, authorization trước side effects, typed failure, provenance và offline isolation. Handoff `docs/handoffs/01-core.md` ghi constructor/import, files, known gaps, CR, commit SHA và cách tái chạy.
+
+## Checklist chi tiết triển khai
+
+- [x] Budget `ledger.py`. RED/GREEN cho `TurnBudget`, `BudgetLedger`, `PriceTable` với reservation tranh chấp, hết hạn, mức ngày/tháng, tiền chưa biết, giá hiệu lực và đối soát attempt. Bọc `RequestBudget` cho từng model attempt hoặc tool call để kiểm trần và chống đếm kép.
+- [x] Trace `trace.py`. RED/GREEN cho allowlist metadata, đồng hồ monotonic và p50/p95 trên turn fixture. Lưu usage qua `UsageStore` theo actor và scope.
+- [x] Engine `engine.py` và bộ kiểm tra căn cứ. RED/GREEN cho verify/claim, exact navigation, guide có nguồn, tool read/schema/revision, repair, cancel và stream. Kiểm quyền lại ở ranh giới IO và trước finalize, không phát action do model sinh.
+- [x] Provider và SQLite dùng file disjoint, review diff theo CORE-01–12 và chạy gate. [Bàn giao](../handoffs/01-core.md) có kết quả test, giới hạn và trạng thái Git.
+- [ ] Commit local. Sandbox từ chối tạo `index.lock` cho Git metadata của linked worktree. Các thay đổi đã được giữ tại chỗ.
