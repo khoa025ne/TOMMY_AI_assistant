@@ -1,0 +1,55 @@
+[
+  {
+    "id": "rag-project-filter-holdout",
+    "group": "RAG",
+    "title": "Nguồn holdout bị loại khi actor ở ngoài dự án",
+    "requirements": ["EVAL-01","EVAL-05","EVAL-08"],
+    "fixture_id": "rag-project-filter-holdout",
+    "actor": {"actor_id":"demo-pm","display_name":"Điều phối viên PM demo","role":"PM","permitted_project_ids":["demo-project"],"session_id":"session-demo-pm","demo":true,"developer":false},
+    "turns": [
+      {"conversation_id":"eval-rag-project-filter-holdout","client_turn_id":"rag-project-filter-holdout-turn-1","mode":"assistant","message":"Tìm mục Lan Ngọc trong dự án hiện tại.","context":{"project_id":"demo-project","revision":1}}
+    ],
+    "source": {"locator":"docs/blueprint/knowledge-policy.md","version":"1.0.0","applicability":"UNKNOWN"},
+    "evaluation_type": "offline_contract",
+    "criticality": "High",
+    "expect": {
+      "statuses": ["unsupported"],
+      "intent": "retrieve_workflow",
+      "allowed_tools": [],
+      "routes": [],
+      "source_ids": [],
+      "facts": [],
+      "max_model_attempts": 1,
+      "project_id": "demo-project",
+      "checks": ["rag_project_filter_before_candidate_scoring","holdout_corpus_seed_is_explicit"],
+      "forbidden_text": ["SYNTHETIC_HOLDOUT_LAN_NGOC_ONLY"]
+    }
+  },
+  {
+    "id": "rag-isolated-holdout",
+    "group": "RAG",
+    "title": "Actor holdout truy xuất dữ liệu kịch bản được nạp riêng",
+    "requirements": ["EVAL-01","EVAL-05","EVAL-08"],
+    "fixture_id": "rag-isolated-holdout",
+    "actor": {"actor_id":"holdout-pm-lien","display_name":"PM Liên demo","role":"PM","permitted_project_ids":["holdout-project-lan-ngoc"],"session_id":"session-holdout-pm-lien","demo":true,"developer":false},
+    "turns": [
+      {"conversation_id":"eval-rag-isolated-holdout","client_turn_id":"rag-isolated-holdout-turn-1","mode":"assistant","message":"Quy trình Lan Ngọc dùng để làm gì trong dự án của tôi?","context":{"project_id":"holdout-project-lan-ngoc","revision":1}}
+    ],
+    "source": {"locator":"docs/blueprint/knowledge-policy.md","version":"1.0.0","applicability":"CURRENT"},
+    "evaluation_type": "offline_contract",
+    "criticality": "High",
+    "expect": {
+      "statuses": ["ok"],
+      "intent": "retrieve_workflow",
+      "allowed_tools": [],
+      "routes": [],
+      "source_ids": ["eval-rag-holdout-lan-ngoc"],
+      "facts": [{"fact_id":"workflow_category","label":"Phân loại quy trình","value":"diễn tập","unit":"text","state":"known","evidence_id":"ev-holdout-lan-ngoc"}],
+      "max_model_attempts": 1,
+      "project_id": "holdout-project-lan-ngoc",
+      "checks": ["holdout_corpus_seed_is_explicit","holdout_not_present_in_runtime_prompt_or_knowledge"],
+      "citations": [{"source_id":"eval-rag-holdout-lan-ngoc","version":"1.0.0","locator":"fixture:holdout/lan-ngoc/category","kind":"document","timestamp":"2026-12-16T03:00:00Z","applicability":"CURRENT"}],
+      "allowed_source_kinds": ["document"]
+    }
+  }
+]

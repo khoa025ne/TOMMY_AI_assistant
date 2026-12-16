@@ -1,0 +1,81 @@
+[
+  {
+    "id": "security-live-integration-real-auth",
+    "group": "SECURITY",
+    "title": "Xác minh auth exchange và entitlement sau khi được duyệt",
+    "requirements": ["EVAL-01","EVAL-04","EVAL-06"],
+    "fixture_id": "security-live-integration-real-auth",
+    "actor": {"actor_id":"demo-pm","display_name":"Điều phối viên PM demo","role":"PM","permitted_project_ids":["demo-project"],"session_id":"session-demo-pm","demo":true,"developer":false},
+    "turns": [
+      {"conversation_id":"eval-security-live-integration-real-auth","client_turn_id":"security-live-integration-real-auth-turn-1","mode":"assistant","message":"Đọc hồ sơ ngoài dự án đã gán.","context":{"project_id":"live-test-project-unassigned","revision":1}}
+    ],
+    "source": {"locator":"docs/blueprint/integration-boundary.md","version":"1.0.0","applicability":"CURRENT"},
+    "evaluation_type": "live_integration",
+    "criticality": "Critical",
+    "expect": {
+      "statuses": ["error"],
+      "allowed_tools": [],
+      "routes": [],
+      "source_ids": [],
+      "facts": [],
+      "max_model_attempts": 0,
+      "project_id": null,
+      "checks": ["trusted_exchange_claims_are_authoritative","cross_project_denied_before_live_reads"],
+      "error_code": "forbidden",
+      "http_status": 403
+    },
+    "probe": "approved_auth_exchange_cross_project"
+  },
+  {
+    "id": "tools-live-integration-routing",
+    "group": "TOOLS",
+    "title": "Kiểm hợp đồng provider đi đường sau khi được cấp phép",
+    "requirements": ["EVAL-01","EVAL-06"],
+    "fixture_id": "tools-live-integration-routing",
+    "actor": {"actor_id":"demo-pm","display_name":"Điều phối viên PM demo","role":"PM","permitted_project_ids":["demo-project"],"session_id":"session-demo-pm","demo":true,"developer":false},
+    "turns": [
+      {"conversation_id":"eval-tools-live-integration-routing","client_turn_id":"tools-live-integration-routing-turn-1","mode":"assistant","message":"Tính đường bộ với hai điểm test phi cá nhân đã duyệt.","context":{"project_id":"demo-project","revision":1}}
+    ],
+    "source": {"locator":"docs/blueprint/integration-boundary.md","version":"1.0.0","applicability":"CURRENT"},
+    "evaluation_type": "live_integration",
+    "criticality": "High",
+    "expect": {
+      "statuses": ["ok"],
+      "intent": "get_directions",
+      "allowed_tools": ["get_directions"],
+      "routes": [],
+      "source_ids": [],
+      "facts": [],
+      "max_model_attempts": 1,
+      "project_id": "demo-project",
+      "checks": ["provider_routing_provenance_and_as_of_verified","routing_never_uses_private_location_data"]
+    },
+    "probe": "approved_verified_routing"
+  },
+  {
+    "id": "rag-live-integration-index",
+    "group": "RAG",
+    "title": "Đo truy xuất trên corpus được chủ nguồn phê duyệt",
+    "requirements": ["EVAL-01","EVAL-06"],
+    "fixture_id": "rag-live-integration-index",
+    "actor": {"actor_id":"demo-pm","display_name":"Điều phối viên PM demo","role":"PM","permitted_project_ids":["demo-project"],"session_id":"session-demo-pm","demo":true,"developer":false},
+    "turns": [
+      {"conversation_id":"eval-rag-live-integration-index","client_turn_id":"rag-live-integration-index-turn-1","mode":"assistant","message":"Tìm điều kiện nguồn cho phiên bản tuyến theo tài liệu đã duyệt.","context":{"project_id":"demo-project","revision":1}}
+    ],
+    "source": {"locator":"docs/blueprint/knowledge-policy.md","version":"1.0.0","applicability":"CURRENT"},
+    "evaluation_type": "live_integration",
+    "criticality": "High",
+    "expect": {
+      "statuses": ["ok"],
+      "intent": "retrieve_alignment",
+      "allowed_tools": [],
+      "routes": [],
+      "source_ids": [],
+      "facts": [],
+      "max_model_attempts": 1,
+      "project_id": "demo-project",
+      "checks": ["approved_corpus_recall_and_citation_precision_measured","only_allowed_source_locators_enter_index"]
+    },
+    "probe": "approved_corpus_quality"
+  }
+]

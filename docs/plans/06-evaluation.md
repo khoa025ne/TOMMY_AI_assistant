@@ -69,3 +69,13 @@
 
 - [ ] Chạy `uv run --locked --offline pytest tests/acceptance/test_scenarios.py tests/acceptance/test_harness.py tests/acceptance/test_gate.py -q`, lint và scope checker, lưu exit code và số test. Đối chiếu [coverage matrix](coverage.md) trước review.
 - [ ] Kiểm source grounding, authorization trước side effects, typed failure, provenance và offline isolation. Handoff `docs/handoffs/06-evaluation.md` ghi constructor/import, files, known gaps, CR, commit SHA và cách tái chạy.
+
+## Checklist thực thi
+
+- [x] EVAL-01/05/06 kiểm Pydantic schema, coverage ID, fixture/citation provenance, abstention và hai tập live trong `test_scenarios.py`. Xuất `evaluations/schema.json` từ model và kiểm bản xuất.
+- [x] EVAL-02/08 đưa negative đáp ứng, thiếu bằng chứng và tín hiệu sai qua `run_scenario`. Kiểm HTTP ASGI qua `HttpTurnRunner`, với double chỉ có bằng chứng harness và Setup không thể trở thành composition.
+- [x] EVAL-03/04 kiểm socket guard, denied network attempts, địa chỉ loopback và critical matrix trong `tests/security/test_boundaries.py`. Ca egress bị nuốt exception trong `test_harness.py` vẫn fail.
+- [x] EVAL-07 kiểm gate và JUnit không tính BLOCKED/NOT_RUN là pass, test công thức RAG, ghi benchmark fixture với cold/warm và concurrency 1/4.
+- [x] RED ghi nhận module chưa tồn tại khi pytest collect. GREEN và review độc lập theo hai cụm schema/harness và gate/report. Review sửa lỗi cặp status/body, revision cũ, budget và ngữ cảnh đại từ.
+- [x] Fresh full pytest 54 pass, 0 fail, 0 skip. Ruff, mypy, schema exporter và UI baseline checks xanh.
+- [x] Chuẩn bị handoff, CR framing và các yêu cầu fixture 07. Scope kiểm trước stage. Lệnh Git và kết quả commit ghi ở handoff.
