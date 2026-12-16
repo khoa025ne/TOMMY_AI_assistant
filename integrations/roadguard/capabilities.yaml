@@ -1,0 +1,385 @@
+version: "1.0.0"
+purpose: Static lane 04 inventory for integration review
+runtime_verified: false
+live_default: unavailable
+source_as_of: "2026-12-16"
+sources:
+  web:
+    version: "21c30abb630dbf39c3489a6dcbc5ce55dd9ae4b1"
+    openapi: docs/contracts/openapi.json
+    contract_version: "17_10 snapshot, OpenAPI info.version 1.0"
+    sha256: "08b109d2cbf352260fcee4e094d3bea7a41699c93205f51e5687f5dd75a249d9"
+  backend_reference:
+    version: "355e70da"
+    openapi: REFERENCE/openapi.be-355e70da.yaml
+    contract_version: "OpenAPI info.version 1.0"
+    sha256: "6d10bbe7ecfefe4a10814cdb69c30b3ffb6dd25136a29d61511c46bc3a8de07f"
+    deployment: unknown
+    backend_checkout: missing_source
+  proposed:
+    version: RC4.1-PROPOSED
+    locator: GET-RC4.1.md:3-17
+    deployment: unverified
+    differences: [routes, latestDraftId, policy_in_use, evidenceRefs, projectId_missionId]
+  manifest: docs/blueprint/source-manifest.json
+  frozen: src/tommy/contracts/tools.py
+
+authentication:
+  snapshot_security: &roadguard_security
+    alternatives: [Bearer, WebSession]
+    locator: docs/specs/17_10/04_API-Contracts/04_Authentication-and-Authorization-Contracts.md:11-21
+    precondition: Current authorized actor, session and project or entity entitlement for the exact operation.
+  web_client:
+    locator: src/api/client.ts:11-39
+    behavior: Credentialed requests use the Web session. The caller strips supplied Authorization and obtains a CSRF token for unsafe methods. Explicit developer file transport follows a separate allowlist.
+  web_session:
+    cookie_names: [__Host-RoadGuardSession, __Host-RoadGuardRenewal]
+    cookie_locator: docs/specs/17_10/04_API-Contracts/04_Authentication-and-Authorization-Contracts.md:21
+    csrf_header: X-CSRF-TOKEN
+    csrf:
+      method: GET
+      path: /api/v1/auth/web/csrf
+      dto: "{requestToken, headerName}"
+      status_codes: [200, 500]
+      source_locator: REFERENCE/openapi.be-355e70da.yaml:46841
+    authoritative_session:
+      method: GET
+      path: /api/v1/auth/web/session
+      security: WebSession
+      dto: Web session view with user, password-state and expiry metadata
+      status_codes: [200, 401, 403, 500]
+      source_locator: REFERENCE/openapi.be-355e70da.yaml:47227
+  tommy_exchange: unverified
+
+tools:
+  list_projects:
+    status: verified-source
+    runtime_verified: false
+    source_version: "Web 21c30abb / BE 355e70da"
+    source_locator: src/api/services/projectService.ts:64-77
+    roles: [PM, SUP]
+    required: [actor_id, session_id, context_revision]
+    precondition: Current project entitlement determines the visible project list. Return only authorized projects and keep the fixed action scope.
+    pagination: Follow nextCursor in the current actor scope. Use asOf when supplied.
+    error_policy: Reject stale sessions, malformed pages and out-of-scope rows. Preserve empty or incomplete results distinctly.
+    operations:
+      - method: GET
+        path: /api/v1/projects
+        path_parameters: []
+        query_parameters: [search, status, cursor, limit]
+        dto: ProjectListResponseDto
+        security: *roadguard_security
+        source_locator: "docs/contracts/openapi.json:40553; REFERENCE/openapi.be-355e70da.yaml:28927"
+        status_codes: [200, 400, 401, 403]
+
+  get_project_timeline:
+    status: verified-source
+    runtime_verified: false
+    source_version: "Web 21c30abb / BE 355e70da"
+    source_locator: src/api/services/projectReportingService.ts:36-73
+    roles: [PM, SUP]
+    required: [actor_id, session_id, project_id, context_revision]
+    precondition: Pin aggregateType to Project and aggregateId to the authorized project. Validate source type, ID and version on each event.
+    pagination: Follow nextCursor in the same aggregate. Retain availability and readAt. The reference describes coverage as PARTIAL.
+    error_policy: An invalid cursor, missing source or incomplete availability cannot establish a complete timeline.
+    operations:
+      - method: GET
+        path: /api/v1/projects/{projectId}/reports/timeline
+        path_parameters: [projectId]
+        query_parameters: [aggregateType, aggregateId, from, to, cursor, pageSize]
+        dto: ReportingTimelinePageDto
+        security: *roadguard_security
+        source_locator: "docs/contracts/openapi.json:52243; REFERENCE/openapi.be-355e70da.yaml:38101"
+        status_codes: [200, 400, 401, 403, 404, 422, 500]
+
+  get_pending_tasks:
+    status: unverified
+    runtime_verified: false
+    source_version: "Web 21c30abb / BE 355e70da"
+    source_locator: src/api/services/roleDashboardActionService.ts:90-173
+    roles: [PM, SUP]
+    required: [actor_id, session_id, project_id, context_revision]
+    precondition: Queue is role-specific. PM reads FIELD to review, repair intake or PM observation evidence. SUP normal approval requires Normal/AwaitingApproval and normal acceptance requires Normal/Reviewed. A due date or a clock does not establish closure.
+    pagination: FIELD uses afterId with nextCursor. Repair uses cursor with nextCursor. FIELD observations use afterId with nextAfterId. The generic Web queue caller uses cursor for FIELD, which differs from the reference.
+    error_policy: No single queue DTO was verified. An incomplete authorized source or unsupported filter yields partial or unavailable; never infer a count from truncated sources.
+    operations:
+      - method: GET
+        path: /api/v1/projects/{projectId}/field-inspection-tasks
+        path_parameters: [projectId]
+        query_parameters: [afterId, limit, status, search]
+        query_contract_note: Web OpenAPI lists afterId and limit. The pin and FIELD caller also support status and search.
+        dto: "{items: FieldTaskViewFact[], nextCursor}"
+        security: *roadguard_security
+        source_locator: "src/api/services/fieldTaskService.ts:125-133; docs/contracts/openapi.json:13814; REFERENCE/openapi.be-355e70da.yaml:10696"
+        status_codes: [200, 400, 401, 403, 500]
+      - method: GET
+        path: /api/v1/projects/{projectId}/field-observations
+        path_parameters: [projectId]
+        query_parameters: [afterId, limit, state]
+        dto: FieldDiscoveryPage
+        role_scope: PM queue caller with state PENDING_PM. The deployed read scope remains unverified.
+        security: *roadguard_security
+        source_locator: "src/api/services/roleDashboardActionService.ts:127-143; REFERENCE/openapi.be-355e70da.yaml:10617"
+        status_codes: [200]
+      - method: GET
+        path: /api/v1/projects/{projectId}/clocks
+        path_parameters: [projectId]
+        query_parameters: [cursor, limit]
+        dto: H6ClockPage
+        role_scope: Current project or digest recipient with current duty scope. The SUP queue filters relevant approval and confirmation clocks.
+        security: *roadguard_security
+        source_locator: "src/api/services/roleDashboardActionService.ts:358-368; docs/contracts/openapi.json:26488; REFERENCE/openapi.be-355e70da.yaml:19163"
+        status_codes: [200, 400, 401, 403, 409, 500]
+    related_read: get_repair_status
+
+  get_drone_missions:
+    status: verified-source
+    runtime_verified: false
+    source_version: "Web 21c30abb / BE 355e70da"
+    source_locator: src/api/services/surveyPlanningService.ts:89-103,158-185
+    roles: [PM, SUP]
+    required: [actor_id, session_id, project_id, context_revision]
+    precondition: Keep plan and task kinds distinct. Match project and revision after detail reads. Upload or dataset metadata does not establish OP return or complete coverage.
+    pagination: Plan, task and dataset collections take limit and cursor with nextCursor. The combined intent needs independent coverage for each selected collection.
+    error_policy: Keep delivery, upload, validation, coverage and OP return separate. Leave unsupported observations unknown.
+    operations:
+      - method: GET
+        path: /api/v1/projects/{projectId}/survey-plans
+        path_parameters: [projectId]
+        query_parameters: [limit, cursor]
+        dto: SurveyPlanSummaryCollectionPage
+        security: *roadguard_security
+        source_locator: "docs/contracts/openapi.json:10581; REFERENCE/openapi.be-355e70da.yaml:7724"
+        status_codes: [200, 400, 401, 403, 404]
+      - method: GET
+        path: /api/v1/projects/{projectId}/survey-tasks
+        path_parameters: [projectId]
+        query_parameters: [limit, cursor]
+        dto: SurveyTaskSummaryCollectionPage
+        security: *roadguard_security
+        source_locator: "docs/contracts/openapi.json:11007; REFERENCE/openapi.be-355e70da.yaml:8014"
+        status_codes: [200, 400, 401, 403, 404]
+      - method: GET
+        path: /api/v1/survey-plans/{id}
+        path_parameters: [id]
+        query_parameters: []
+        dto: SurveyPlanV2ResponseDto
+        security: *roadguard_security
+        source_locator: "docs/contracts/openapi.json:58177; REFERENCE/openapi.be-355e70da.yaml:42293"
+        status_codes: [200, 401, 403, 404, 500]
+      - method: GET
+        path: /api/v1/survey-tasks/{taskId}
+        path_parameters: [taskId]
+        query_parameters: []
+        dto: SurveyTaskV2ResponseDto
+        security: *roadguard_security
+        source_locator: "docs/contracts/openapi.json:57892; REFERENCE/openapi.be-355e70da.yaml:42111"
+        status_codes: [200, 401, 403, 404, 500]
+      - method: GET
+        path: /api/v1/survey-tasks/{taskId}/datasets
+        path_parameters: [taskId]
+        query_parameters: [limit, cursor]
+        dto: DatasetListItemDtoCollectionPage
+        security: *roadguard_security
+        source_locator: "docs/contracts/openapi.json:58728; REFERENCE/openapi.be-355e70da.yaml:42653"
+        status_codes: [200, 400, 401, 403, 404]
+
+  get_repair_status:
+    status: verified-source
+    runtime_verified: false
+    source_version: "Web 21c30abb / BE 355e70da"
+    source_locator: src/api/services/repairWorkflowService.ts:238-274
+    roles: [PM, SUP]
+    required: [actor_id, session_id, project_id, context_revision]
+    precondition: Check current project responsibility, package and item bindings, plus version and source scope. Normal and Fast Track remain distinct.
+    pagination: Repair package and item discovery use limit and cursor with nextCursor. Follow approved transfer bindings before using transferred items.
+    error_policy: Missing evidence or an incomplete page leaves closure unknown. Confirm from source state and the current binding.
+    operations:
+      - method: GET
+        path: /api/v1/projects/{projectId}/repair-packages
+        path_parameters: [projectId]
+        query_parameters: [limit, cursor]
+        dto: RepairPackageSummaryCollectionPage
+        security: *roadguard_security
+        source_locator: "docs/contracts/openapi.json:9230; REFERENCE/openapi.be-355e70da.yaml:6843"
+        status_codes: [200, 400, 401, 403, 404]
+      - method: GET
+        path: /api/v1/projects/{projectId}/repair-packages/{packageId}/items
+        path_parameters: [projectId, packageId]
+        query_parameters: [limit, cursor, mode]
+        dto: RepairItemSummaryCollectionPage
+        security: *roadguard_security
+        source_locator: "docs/contracts/openapi.json:9669; REFERENCE/openapi.be-355e70da.yaml:7129"
+        status_codes: [200, 400, 401, 403, 404]
+      - method: GET
+        path: /api/v1/projects/{projectId}/repair-packages/{packageId}/items/{itemId}
+        path_parameters: [projectId, packageId, itemId]
+        query_parameters: []
+        dto: RepairItemView
+        security: *roadguard_security
+        source_locator: "docs/contracts/openapi.json:47132; REFERENCE/openapi.be-355e70da.yaml:34219"
+        status_codes: [200, 401, 403, 404, 500]
+      - method: GET
+        path: /api/v1/projects/{projectId}/repair-packages/{packageId}/items/{itemId}/history
+        path_parameters: [projectId, packageId, itemId]
+        query_parameters: []
+        dto: RepairHistoryView
+        security: *roadguard_security
+        source_locator: "docs/contracts/openapi.json:47283; REFERENCE/openapi.be-355e70da.yaml:34318"
+        status_codes: [200, 401, 403, 404, 500]
+      - method: GET
+        path: /api/v1/projects/{projectId}/repair-packages/{packageId}/planning
+        path_parameters: [projectId, packageId]
+        query_parameters: []
+        dto: PackagePlanning
+        security: *roadguard_security
+        source_locator: "src/api/services/acceptanceService.ts:911; docs/contracts/openapi.json:66434; REFERENCE/openapi.be-355e70da.yaml:47808"
+        status_codes: [200, 400, 401, 403, 404, 409, 428]
+
+  check_action_eligibility:
+    status: proposed
+    runtime_verified: false
+    source_version: "Web 21c30abb / BE 355e70da; RC4.1-PROPOSED remains separate"
+    source_locator: src/api/services/repairWorkflowService.ts:93-96,293-295
+    roles: [PM, SUP]
+    required: [actor_id, session_id, project_id, context_revision, entity, criterion]
+    precondition: Fast Track source eligibility requires the exact package and item, current authority and policy evidence. Normal approval requires SUP and AwaitingApproval. Normal acceptance requires SUP and Reviewed. Both Normal checks require a Normal item and current revision.
+    pagination: Single authorized repair item. The source read accepts no query parameters.
+    error_policy: Disabled. The frozen entity type lacks repair_item and there is no verified mapping for the complete intent. Missing policy, item identity or decision evidence keeps eligibility unknown.
+    operations:
+      - method: GET
+        path: /api/v1/projects/{projectId}/repair-packages/{packageId}/items/{itemId}/eligibility
+        path_parameters: [projectId, packageId, itemId]
+        query_parameters: []
+        dto: RepairEligibilityReadView
+        security: *roadguard_security
+        source_locator: "docs/contracts/openapi.json:41850; REFERENCE/openapi.be-355e70da.yaml:29799"
+        status_codes: [200, 400, 401, 403, 404, 409, 500]
+
+  get_defect_details:
+    status: verified-source
+    runtime_verified: false
+    source_version: "Web 21c30abb / BE 355e70da"
+    source_locator: src/pages/(pm)/DefectDetailVerify.tsx:248-251
+    roles: [PM]
+    required: [actor_id, session_id, project_id, defect_id, context_revision]
+    precondition: The detail operation requires current PM project and defect scope. SUP has a statistics read with aggregate data.
+    pagination: Single defect by verified ID and project.
+    error_policy: 403 stays forbidden. The SUP page route and an aggregate cannot establish detail permission.
+    operations:
+      - method: GET
+        path: /api/v1/projects/{projectId}/defects/{defectId}
+        path_parameters: [projectId, defectId]
+        query_parameters: []
+        dto: DefectViewDto
+        security: *roadguard_security
+        source_locator: "docs/contracts/openapi.json:7781; REFERENCE/openapi.be-355e70da.yaml:5906"
+        status_codes: [200, 401, 403, 404, 500]
+
+  get_field_results:
+    status: verified-source
+    runtime_verified: false
+    source_version: "Web 21c30abb / BE 355e70da"
+    source_locator: src/api/services/fieldTaskReadService.ts:30-71
+    roles: [PM, SUP]
+    required: [actor_id, session_id, project_id, task_id, context_revision]
+    precondition: Verify task/project/version and task-to-submission linkage. Keep effective submission, immutable revision and current repair state distinct.
+    pagination: Task, history and submission reads use IDs. Any Tommy cursor for projected results needs an independently verified source revision.
+    error_policy: Missing measurements and absent readiness stay unknown. A visible evidence reference does not authorize fetching file content.
+    operations:
+      - method: GET
+        path: /api/v1/projects/{projectId}/field-inspection-tasks/{taskId}
+        path_parameters: [projectId, taskId]
+        query_parameters: []
+        dto: FieldTaskViewFact
+        security: *roadguard_security
+        source_locator: "docs/contracts/openapi.json:14269; REFERENCE/openapi.be-355e70da.yaml:11014"
+        status_codes: [200, 400, 401, 403, 404, 409, 500]
+      - method: GET
+        path: /api/v1/projects/{projectId}/field-inspection-tasks/{taskId}/history
+        path_parameters: [projectId, taskId]
+        query_parameters: []
+        dto: "{assignments, events}; scoped details described in BE reference"
+        security: *roadguard_security
+        source_locator: "docs/contracts/openapi.json:14448; REFERENCE/openapi.be-355e70da.yaml:11143"
+        status_codes: [200, 400, 401, 403, 404, 500]
+      - method: GET
+        path: /api/v1/projects/{projectId}/field-inspection-tasks/{taskId}/submissions/{submissionId}
+        path_parameters: [projectId, taskId, submissionId]
+        query_parameters: []
+        dto: FieldSubmissionViewFact
+        security: *roadguard_security
+        source_locator: "docs/contracts/openapi.json:17676; REFERENCE/openapi.be-355e70da.yaml:13331"
+        status_codes: [200, 400, 401, 403, 404, 409, 500]
+
+  get_directions:
+    status: disabled
+    runtime_verified: false
+    source_version: "Tommy 1.0.0"
+    source_locator: docs/blueprint/integration-boundary.md:12
+    roles: [PM, SUP]
+    required: [actor_id, session_id, project_id, context_revision, origin, destination, travel_mode, preference]
+    precondition: Require scoped authorized coordinates, valid range, travel mode and shortest or fastest preference. Local routing fixture requires separate explicit opt-in.
+    pagination: Single route request.
+    error_policy: Missing verified provider and quota keeps live unavailable and leaves distance, ETA and geometry unknown.
+
+  prepare_handoff:
+    status: disabled
+    runtime_verified: false
+    source_version: "Tommy 1.0.0"
+    source_locator: src/tommy/contracts/tools.py:100-103
+    roles: [PM, SUP]
+    required: [actor_id, session_id, context_revision, entity]
+    precondition: Local demo only. Use facts from scoped evidence. Resolve a route evidence ID in the same scope before including distance or ETA.
+    pagination: One plain-text copy candidate.
+    error_policy: Leave source or route fields unknown when missing. The user copies the draft manually.
+
+  prepare_task_draft:
+    status: disabled
+    runtime_verified: false
+    source_version: "Tommy 1.0.0"
+    source_locator: src/tommy/contracts/tools.py:106-109
+    roles: [PM]
+    required: [actor_id, session_id, context_revision, title]
+    precondition: Local demo only. Verify any entity and project pins. Prefill is draft-only and requires user review.
+    pagination: One draft.
+    error_policy: Reject stale or unauthorized input. No RoadGuard write operation is mapped.
+
+  generate_report:
+    status: unverified
+    runtime_verified: false
+    source_version: "Web 21c30abb / BE 355e70da"
+    source_locator: src/api/services/projectReportingService.ts:9-34
+    roles: [PM, SUP]
+    required: [actor_id, session_id, project_id, context_revision, report_kind]
+    precondition: Generate a local synthetic report from complete scoped evidence where available. Preserve source version, definition, numerator, denominator, unit and readAt.
+    pagination: Summary is a single read. Detail items use pageSize and cursor with nextCursor. Filter times are a UTC pair and route/segment selection follows the source hierarchy.
+    error_policy: A missing denominator, source or page keeps the result unknown or partial. Export is outside the copy draft operation.
+    operations:
+      - method: GET
+        path: /api/v1/projects/{projectId}/reports/summary
+        path_parameters: [projectId]
+        query_parameters: [from, to, routeVersionId, segmentSetId, segmentIds]
+        dto: ProjectSummaryV1
+        security: *roadguard_security
+        source_locator: "docs/contracts/openapi.json:51779; REFERENCE/openapi.be-355e70da.yaml:37799"
+        status_codes: [200, 400, 401, 403, 404, 422, 500]
+      - method: GET
+        path: /api/v1/projects/{projectId}/reports/items
+        path_parameters: [projectId]
+        query_parameters: [metric, from, to, routeVersionId, segmentSetId, segmentIds, cursor, pageSize]
+        dto: ReportingItemsPageDto
+        security: *roadguard_security
+        source_locator: "docs/contracts/openapi.json:51993; REFERENCE/openapi.be-355e70da.yaml:37936"
+        status_codes: [200, 400, 401, 403, 404, 422, 500]
+
+gaps:
+  auth_exchange: Owner must specify a trusted identity exchange, issued role, session revocation and entitlement validation for Tommy without relaying browser secrets.
+  deployment_contract: Verify approved deployment, endpoint versions and exact operation authentication against the deployment the owner authorizes.
+  project_entitlement: Verify current project membership or supervisor authority, entity binding, transfer scope and context revision across each source read.
+  pending_queue: Validate role-specific source coverage, assigned-to-me semantics and cursor translation before claiming a complete queue.
+  eligibility_dto: Resolve exact package and item identity, policy/source revision and role-specific readiness for the frozen eligibility intent.
+  field_response: Reconcile Web and BE reference FIELD filters, response statuses and scope-specific history details.
+  provenance: Confirm where the deployed reads supply version, source evidence, as-of and coverage. Upload data cannot establish an OP return event.
+  navigation: FE owner must provision the semantic resolver and validate the current actor, screen, entity, scope and revision at click time.
+  routing_provider: Owner must approve provider, covered region, mode and preference support, coordinate use, quota and response contract.

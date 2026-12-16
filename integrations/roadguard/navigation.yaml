@@ -1,0 +1,178 @@
+version: "1.0.0"
+purpose: Source inventory for the future Web semantic resolver
+source_version: "21c30abb630dbf39c3489a6dcbc5ce55dd9ae4b1"
+source_manifest: docs/blueprint/source-manifest.json
+runtime_verified: false
+live_default: unavailable
+
+guards:
+  PM:
+    web_role: PROJECT_MANAGER
+    locator: src/App.tsx:119-174
+  SUP:
+    web_role: SUPERVISOR
+    locator: src/App.tsx:178-230
+  common:
+    locator: src/components/layout/ProtectedRoute.tsx:21-68
+    states: [session_bootstrap, session_recovery, login_required, password_change_required, permission_denied]
+    scope: Tommy rechecks actor, session, role, project, entity, revision, action expiry and evidence before emitting an action and when the user clicks it.
+    entitlement: A role's Web route guard only verifies session, password state and role. Resource entitlement is checked separately.
+  scoped_link_builders: src/pages/(pm)/project-timeline/timelineRouteMap.ts:29-182
+
+screens:
+  overview:
+    status: verified-source
+    routes:
+      PM: /pm/dashboard
+      SUP: /sup/dashboard
+    locator: src/App.tsx:122,181
+  projects:
+    status: verified-source
+    routes:
+      PM: /pm/projects
+      SUP: /sup/projects
+    open_entity:
+      type: project
+      routes:
+        PM: /pm/projects/:id
+        SUP: /sup/projects/:id
+      precondition: The verified project ID supplies the route ID.
+    locator: src/App.tsx:123-124,183-184
+  timeline:
+    status: verified-source
+    routes:
+      PM: /pm/project-timeline
+      SUP: /sup/project-timeline
+    required_query: [projectId]
+    source_supported_optional_query: [stage, branch]
+    locator: src/App.tsx:161,214
+    query_locator: src/pages/(pm)/project-timeline/timelineRouteMap.ts:29-38
+  alignment:
+    status: verified-source
+    routes:
+      PM: /pm/projects/:id/alignment
+      SUP: /sup/projects/:id/alignment
+    required_path_parameters: [id]
+    precondition: The verified project ID supplies the route ID. A geometry ref must reference the selected project and source revision.
+    source_supported_optional_query: [draftId, roadSectionId, routeVersionId, segmentSetId]
+    locator: src/App.tsx:125-126,185-186
+    query_locator: src/pages/(pm)/project-timeline/timelineRouteMap.ts:46-58
+  incidents:
+    status: verified-source
+    routes:
+      PM: /pm/ai-inbox
+      SUP: /sup/cases
+    required_query: [projectId]
+    open_entity:
+      type: incident
+      query: [projectId, caseId]
+      precondition: Verify that the incident reference is a RoadGuard case in the authorized project before deriving caseId.
+    locator: src/App.tsx:133,192
+    query_locator: src/pages/(pm)/project-timeline/timelineRouteMap.ts:112-125
+  ai_review:
+    status: verified-source
+    routes:
+      PM: /pm/ai-inbox
+      SUP: /sup/ai-inbox
+    open_entity:
+      type: defect
+      routes:
+        PM: /pm/ai-inbox/defects/:id
+        SUP: /sup/ai-inbox/defects/:id
+      precondition: Defect ID must be in the verified project. The source data API allows PM detail, and resource entitlement through the SUP page remains unverified.
+    locator: src/App.tsx:133-137,193-194
+    read_locator: src/pages/(pm)/DefectDetailVerify.tsx:248-251
+  surveys:
+    status: verified-source
+    routes:
+      PM: /pm/surveys
+      SUP: /sup/surveys
+    required_query: [projectId]
+    open_entity:
+      type: survey
+      query: [projectId, surveyRecordId, surveyRecordKind]
+      precondition: Source must identify the same project and whether the selected survey record is PLAN or TASK.
+    task_processing:
+      PM: /pm/surveys/:id
+      SUP: /sup/surveys/:id
+    locator: src/App.tsx:127-132,187-191
+    query_locator: src/pages/(pm)/project-timeline/timelineRouteMap.ts:60-110
+  fast_track:
+    status: verified-source
+    routes:
+      PM: /pm/fast-track
+      SUP: /sup/fast-track
+    required_query: [projectId]
+    source_supported_optional_query: [defectId]
+    precondition: The selected defect is scoped to the project. The page may be opened without granting decision or assignment authority.
+    locator: src/App.tsx:145-146,195-196
+    query_locator: src/pages/(pm)/project-timeline/timelineRouteMap.ts:162-169
+  repair_proposals:
+    status: verified-source
+    routes:
+      PM: /pm/proposals
+      SUP: /sup/proposals
+    required_query: [projectId]
+    open_entity:
+      type: repair_package
+      query: [projectId, repairPackageId]
+      alternate_routes:
+        PM: /pm/proposals/:id
+        SUP: /sup/proposals/:id
+      precondition: Verify current package responsibility and the selected project before opening.
+    locator: src/App.tsx:147-152,201-208
+    query_locator: src/pages/(pm)/project-timeline/timelineRouteMap.ts:150-160
+  field_tasks:
+    status: verified-source
+    routes:
+      PM: /pm/field-tasks
+      SUP: /sup/field-tasks
+    required_query: [projectId]
+    open_entity:
+      type: field_task
+      query: [projectId, taskId]
+      precondition: The current task-project association must be verified.
+    locator: src/App.tsx:141,197
+    query_locator: src/pages/(pm)/project-timeline/timelineRouteMap.ts:138-148
+  acceptance:
+    status: verified-source
+    routes:
+      PM: /pm/acceptance
+      SUP: /sup/acceptance
+    required_query: [projectId]
+    detail_routes:
+      PM: /pm/acceptance/:batchId
+      SUP: /sup/acceptance/:batchId
+    precondition: The current acceptance batch or package binding must be supplied by authorized source evidence. The path does not grant approval or acceptance.
+    locator: src/App.tsx:157-158,209-211
+    query_locator: src/pages/(pm)/project-timeline/timelineRouteMap.ts:171-181
+  map:
+    status: unverified
+    locator: "src/App.tsx:125-126,185-186; src/api/services/surveyPlanningService.ts:215"
+    evidence: Alignment has contextual map geometry. A standalone semantic map route and its selection contract remain unknown.
+  reports:
+    status: verified-source
+    routes:
+      PM: /pm/reports
+      SUP: /sup/reports
+    components:
+      PM: ReportingMenu
+      SUP: RiskAnalytics
+    locator: src/App.tsx:164,219
+    evidence: The Web route is separate from rendering a Tommy synthetic report.
+
+elements:
+  work_queue: {status: unknown}
+  project_filter: {status: unknown}
+  coverage_panel: {status: unknown}
+  evidence_panel: {status: unknown}
+  status_filter: {status: unknown}
+
+action_contract:
+  locator: src/tommy/contracts/actions.py
+  supported_scope: Semantic payloads from the frozen action contract.
+  routing_boundary: FE owns role-aware route resolving and parameter encoding. Catalog paths are static source evidence and stay outside action payloads.
+  copy_content: Render the scoped plain-text draft for the user to copy.
+  prefill_form: Keep draft_only true. The user reviews any populated form fields.
+  show_report: Resolve the report ID to its scoped local result. The action does not trigger a Web export.
+  fallback: Missing or stale mappings and unknown elements return unavailable. Opening a screen alone does not complete GUIDE evidence.
