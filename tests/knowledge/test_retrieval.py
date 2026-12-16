@@ -77,6 +77,41 @@ def test_role_scope(corpus, monkeypatch):
     assert not asyncio.run(corpus.retrieve(query("READY_OK", demo=False)))
 
 
+def test_source_allowlist_filters_before_scoring_without_expanding_permissions(corpus, monkeypatch):
+    from tommy.knowledge import retrieval
+
+    original = retrieval._keyword_hits
+
+    def check(rows, terms, connection, use_fts):
+        assert rows and all("Fixture Coverage" in row["locator"] for row in rows)
+        return original(rows, terms, connection, use_fts)
+
+    monkeypatch.setattr(retrieval, "_keyword_hits", check)
+    request = query("READY_OK", source_ids=("coverage", "supervisor", "restricted"))
+    result = asyncio.run(corpus.retrieve_result(request))
+    assert result.status == "found" and len(result.evidence) == 1
+    (evidence,) = result.evidence
+    assert evidence.source.source_id == "coverage"
+    assert evidence.scope == request.context.scope
+    assert evidence.entity == request.context.entity
+    assert asyncio.run(corpus.search(query("READY_OK", source_ids=("missing",)))).status == "no_evidence"
+
+
+def test_source_id_with_parentheses_round_trips_exactly(tmp_path):
+    doc = tmp_path / "sample.md"
+    doc.write_text("READY_SCOPED", encoding="utf-8")
+    source_id = "web-source.src.pages.(pm).repairproposals.tsx"
+    manifest, expected = write_manifest(tmp_path, [source_entry(doc, source_id=source_id)])
+    index = SQLiteKnowledgeIndex(tmp_path / "demo.sqlite")
+    asyncio.run(index.rebuild(load_catalog(manifest, tmp_path, expected, demo=True)))
+    request = query("READY_SCOPED", source_ids=(source_id,))
+    retriever = SQLiteRetriever(index)
+    assert asyncio.run(retriever.search(request)).evidence[0].source.source_id == source_id
+    assert not asyncio.run(retriever.search(
+        query("READY_SCOPED", source_ids=("web-source.src.pages.pm.repairproposals.tsx",)),
+    )).evidence
+
+
 def test_proposed_only_opt_in(corpus):
     assert not asyncio.run(corpus.retrieve(query("PROPOSAL_MARKER")))
     proposed_hits = asyncio.run(corpus.retrieve(
@@ -103,7 +138,8 @@ def test_conflict_abstain(corpus):
     assert not no_evidence and conflict_source_count == 2
     assert result.status == "conflict"
     assert all(chunk.text.startswith("[XUNG ĐỘT]") for chunk in result.evidence)
-    assert not asyncio.run(corpus.retrieve(query("CONFLICT_MARKER", limit=1)))
+    limited = asyncio.run(corpus.retrieve_result(query("CONFLICT_MARKER", limit=1)))
+    assert limited.status == "conflict" and not limited.evidence
     assert not asyncio.run(corpus.retrieve(query("CONFLICT_MARKER", max_evidence_chars=5)))
     assert not asyncio.run(corpus.retrieve(query("CONFLICT_MARKER phương án đỏ")))
     selected = asyncio.run(corpus.search(query("CONFLICT_MARKER", versions=("v1",))))
@@ -137,7 +173,8 @@ def test_vector_compatibility_and_keyword_fallback(tmp_path):
 def test_missing_index_and_expired_source(tmp_path):
     index = SQLiteKnowledgeIndex(tmp_path / "index.sqlite")
     retriever = SQLiteRetriever(index)
-    assert not asyncio.run(retriever.retrieve(query("READY_OK")))
+    missing = asyncio.run(retriever.retrieve_result(query("READY_OK")))
+    assert missing.status == "unavailable" and not missing.evidence
     assert not index.path.exists()
     path = tmp_path / "expires.md"
     path.write_bytes(b"READY_OK")

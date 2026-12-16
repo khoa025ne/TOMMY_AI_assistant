@@ -458,6 +458,74 @@
       "title": "GuideCondition",
       "type": "object"
     },
+    "GuideEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "entity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EntityRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "evidence_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Evidence Id",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/GuideEvidenceKind"
+        },
+        "observed_at": {
+          "format": "date-time",
+          "title": "Observed At",
+          "type": "string"
+        },
+        "readback": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SourceCitation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "scope": {
+          "$ref": "#/$defs/Scope"
+        },
+        "source_ids": {
+          "items": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:()\\-]{0,127}$",
+            "type": "string"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "title": "Source Ids",
+          "type": "array"
+        },
+        "step_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Step Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "evidence_id",
+        "step_id",
+        "kind",
+        "scope",
+        "observed_at",
+        "source_ids"
+      ],
+      "title": "GuideEvidence",
+      "type": "object"
+    },
     "GuideEvidenceKind": {
       "enum": [
         "project_event",
@@ -492,7 +560,7 @@
         },
         "source_ids": {
           "items": {
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:()\\-]{0,127}$",
             "type": "string"
           },
           "maxItems": 20,
@@ -575,6 +643,15 @@
     "GuideView": {
       "additionalProperties": false,
       "properties": {
+        "completed": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/GuideEvidence"
+          },
+          "maxItems": 200,
+          "title": "Completed",
+          "type": "array"
+        },
         "completed_step_ids": {
           "default": [],
           "items": {
@@ -1094,6 +1171,17 @@
         "applicability": {
           "$ref": "#/$defs/Applicability"
         },
+        "entity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EntityRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "kind": {
           "$ref": "#/$defs/SourceKind"
         },
@@ -1103,8 +1191,21 @@
           "title": "Locator",
           "type": "string"
         },
+        "project_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Project Id"
+        },
         "source_id": {
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:()\\-]{0,127}$",
           "title": "Source Id",
           "type": "string"
         },

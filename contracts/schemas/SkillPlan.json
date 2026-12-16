@@ -111,7 +111,7 @@
     "source_ids": {
       "default": [],
       "items": {
-        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:()\\-]{0,127}$",
         "type": "string"
       },
       "maxItems": 20,

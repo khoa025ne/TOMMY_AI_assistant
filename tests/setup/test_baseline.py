@@ -13,24 +13,26 @@ def fixture(name):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def test_health_reports_setup_only():
+def test_health_reports_integration_with_demo_disabled(tmp_path):
     from tommy.app import create_app
+    from tommy.config import Settings
 
     with TestClient(
-        create_app(), base_url="http://127.0.0.1:8010", client=("127.0.0.1", 5050)
+        create_app(Settings(storage_dir=tmp_path)), base_url="http://127.0.0.1:8010", client=("127.0.0.1", 5050)
     ) as client:
-        assert client.get("/healthz").json() == {"status": "ok", "stage": "setup"}
+        assert client.get("/healthz").json() == {"status": "ok", "stage": "integration"}
         assert all(not item["available"] for item in client.get("/v1/capabilities").json()["items"])
 
 
-def test_identity_spoof_and_disabled_demo_are_denied():
+def test_identity_spoof_and_disabled_demo_are_denied(tmp_path):
     from tommy.app import create_app
+    from tommy.config import Settings
     from tommy.contracts.turns import TurnRequest
 
     with pytest.raises(ValidationError):
         TurnRequest.model_validate({**fixture("turn-request"), "role": "SUP"})
     with TestClient(
-        create_app(), base_url="http://127.0.0.1:8010", client=("127.0.0.1", 5050)
+        create_app(Settings(storage_dir=tmp_path)), base_url="http://127.0.0.1:8010", client=("127.0.0.1", 5050)
     ) as client:
         assert client.post("/v1/turns", json=fixture("turn-request")).status_code == 401
         assert client.post("/v1/demo/session", json={"preset": "pm"}).status_code == 403
@@ -44,12 +46,12 @@ def test_identity_spoof_and_disabled_demo_are_denied():
         ("127.0.0.1", None),
     ],
 )
-def test_demo_requires_loopback_and_allowed_origin(peer, origin):
+def test_demo_requires_loopback_and_allowed_origin(peer, origin, tmp_path):
     from tommy.app import create_app
     from tommy.config import Settings
 
     with TestClient(
-        create_app(Settings(demo_enabled=True)),
+        create_app(Settings(demo_enabled=True, storage_dir=tmp_path)),
         base_url="http://127.0.0.1:8010",
         client=(peer, 5050),
     ) as client:
@@ -61,12 +63,12 @@ def test_demo_requires_loopback_and_allowed_origin(peer, origin):
 
 
 @pytest.mark.parametrize("preset, role", [("pm", "PM"), ("sup", "SUP")])
-def test_explicit_demo_server_assignment_and_unavailable_turn(preset, role):
+def test_explicit_demo_server_assignment_and_stale_turn(preset, role, tmp_path):
     from tommy.app import create_app
     from tommy.config import Settings
 
     with TestClient(
-        create_app(Settings(demo_enabled=True)),
+        create_app(Settings(demo_enabled=True, storage_dir=tmp_path)),
         base_url="http://127.0.0.1:8010",
         client=("127.0.0.1", 5050),
     ) as client:
@@ -82,8 +84,8 @@ def test_explicit_demo_server_assignment_and_unavailable_turn(preset, role):
         assert bad.status_code == 422
         assert "spoof" not in bad.text
         reply = client.post("/v1/turns", json=fixture("turn-request"), headers=headers)
-        assert reply.status_code == 503
-        assert reply.json()["error"]["code"] == "unconfigured"
+        assert reply.status_code == 409
+        assert reply.json()["error"]["code"] == "stale_context"
         assert client.get("/v1/lab/usage", headers=headers).status_code == 403
 
 

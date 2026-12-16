@@ -77,6 +77,22 @@ def test_action_revision(context):
     assert registry(context, original, demo=False).validate(original, context).allowed is False
 
 
+def test_server_issues_semantic_grant_once(context):
+    nav = ActionRegistry(SourceCapabilities(demo=True), clock=lambda: NOW)
+    original = action(context)
+    changed = action(context, data={"screen_id": "projects"})
+    other_session = context.model_copy(
+        update={"actor": context.actor.model_copy(update={"session_id": "other-session"})}
+    )
+    assert not nav.resolve(original, context).decision.allowed
+    assert nav.issue(original, context).allowed
+    assert nav.issue(original, context).allowed
+    assert not nav.issue(changed, context).allowed
+    assert not nav.validate(original, other_session).allowed
+    assert nav.resolve(original, context).preview_path == "/?demo_screen=timeline"
+    assert not nav.resolve(changed, context).decision.allowed
+
+
 @pytest.mark.parametrize(
     "data",
     [

@@ -13,10 +13,10 @@ from tommy.contracts.turns import TurnRequest, TurnResponse, TurnStatus, Usage, 
 from .network import offline_network
 from .scenarios import EvaluationType, Scenario, ScenarioId, TurnLimits
 
-Status = Literal["PASS", "FAIL", "BLOCKED", "NOT_RUN"]
+Status = Literal["PASS", "FAIL", "BLOCKED", "DEFERRED_BY_SCOPE", "NOT_RUN"]
 ResultScope = Literal["harness_only", "assembled_local"]
 Reason = Literal[
-    "not_approved", "runner_missing", "runner_error", "observation_missing",
+    "not_approved", "runner_missing", "runner_error", "observation_missing", "browser_only",
     "turn_count", "wire_schema", "actor", "intent", "tools", "model_attempts",
     "usage_mismatch", "unknown_usage", "paid_calls", "network", "status", "error_code",
     "http_status", "scope", "provenance", "citations", "facts", "actions", "action_evidence",

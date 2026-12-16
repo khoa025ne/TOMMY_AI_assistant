@@ -47,6 +47,7 @@ def model_request(
     mode: provider.OutputMode = "json", *, limits: BudgetLimits | None = None
 ) -> ModelRequest:
     return ModelRequest(
+        provenance="DEMO",
         scope=Scope(conversation_id="demo-dialog", project_id="demo-project", revision=3),
         policy_version="demo-v1",
         policy_instructions="Use only the verified evidence.",

@@ -36,6 +36,20 @@ from .routing import VerifiedRouteInput
 _HAS_DATA = {OperationStatus.SUCCESS, OperationStatus.PARTIAL}
 
 
+def report_operation(call: ReportCall) -> RoadGuardRead:
+    args = call.arguments
+    name = {
+        "queue": ToolName.GET_PENDING_TASKS, "coverage": ToolName.GET_DRONE_MISSIONS,
+        "acceptance": ToolName.GET_REPAIR_STATUS, "progress": ToolName.GET_PROJECT_TIMELINE,
+    }[args.report_kind]
+    operation = parse_tool_call({
+        "name": name, "call_id": call.call_id, "context_revision": call.context_revision,
+        "arguments": {"limit": args.limit, "cursor": args.cursor},
+    })
+    assert isinstance(operation, (PendingTasksCall, DroneMissionsCall, RepairStatusCall, ProjectTimelineCall))
+    return operation
+
+
 @dataclass(frozen=True)
 class _Execution:
     call: ToolCall
@@ -52,6 +66,7 @@ class ScopedToolExecutor:
         *,
         route_grant: VerifiedRouteInput | None = None,
         current_context: Callable[[], VerifiedContext | None] | None = None,
+        budget_identity: Callable[[RequestBudget], object] | None = None,
         clock: Clock = utc_now,
     ) -> None:
         self._context = context
@@ -60,8 +75,9 @@ class ScopedToolExecutor:
         self._routing = routing
         self._route_grant = route_grant
         self._current_context = current_context or (lambda: context)
+        self._budget_identity = budget_identity or (lambda budget: budget)
         self._clock = clock
-        self._budget: RequestBudget | None = None
+        self._turn_budget: object | None = None
         self._executions: dict[str, _Execution] = {}
         self._routes: dict[str, RouteEvidence] = {}
 
@@ -91,7 +107,8 @@ class ScopedToolExecutor:
             self._route_grant is None or not self._route_grant.permits(validated.arguments, context)
         ):
             return self._failure(validated, ErrorCode.FORBIDDEN)
-        if self._budget is not None and self._budget is not budget:
+        turn_budget = self._budget_identity(budget)
+        if self._turn_budget is not None and self._turn_budget is not turn_budget:
             return self._failure(validated, ErrorCode.FORBIDDEN)
 
         # No await between lookup and insert. A turn is serviced by one asyncio event loop.
@@ -101,7 +118,7 @@ class ScopedToolExecutor:
         if previous is None:
             if len(self._executions) >= budget.limits.max_tool_calls:
                 return self._failure(validated, ErrorCode.BUDGET_EXHAUSTED)
-            self._budget = budget
+            self._turn_budget = turn_budget
             task = asyncio.create_task(self._reserved(validated, context, budget))
             previous = _Execution(validated, task)
             self._executions[validated.call_id] = previous
@@ -196,26 +213,7 @@ class ScopedToolExecutor:
 
     async def _report(self, call: ReportCall, context: VerifiedContext) -> ToolResult:
         args = call.arguments
-        common = {"call_id": call.call_id, "context_revision": call.context_revision}
-        page = {"limit": args.limit, "cursor": args.cursor}
-        operation: RoadGuardRead
-        if args.report_kind == "queue":
-            operation = PendingTasksCall.model_validate(
-                dict(common, name="get_pending_tasks", arguments=page)
-            )
-        elif args.report_kind == "coverage":
-            operation = DroneMissionsCall.model_validate(
-                dict(common, name="get_drone_missions", arguments=page)
-            )
-        elif args.report_kind == "acceptance":
-            operation = RepairStatusCall.model_validate(
-                dict(common, name="get_repair_status", arguments=page)
-            )
-        else:
-            operation = ProjectTimelineCall.model_validate(
-                dict(common, name="get_project_timeline", arguments=page)
-            )
-        result = await self._read(operation, context)
+        result = await self._read(report_operation(call), context)
         facts = result.facts
         if args.report_kind == "acceptance":
             facts = tuple(
@@ -229,7 +227,7 @@ class ScopedToolExecutor:
                 }
             )
         return result.model_copy(
-            update={"name": ToolName.GENERATE_REPORT, "page": None, "facts": facts}
+            update={"name": ToolName.GENERATE_REPORT, "facts": facts}
         )
 
     async def _route(self, call: DirectionsCall, context: VerifiedContext) -> ToolResult:

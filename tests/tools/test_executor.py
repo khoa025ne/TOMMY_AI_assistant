@@ -6,7 +6,9 @@ import pytest
 from conftest import NOW, Budget
 
 from tommy.contracts.common import EntityRef, EntityType, ErrorCode, Provenance
+from tommy.contracts.model import BudgetLimits
 from tommy.contracts.tools import OperationStatus, ToolResult
+from tommy.core.budget.ledger import BudgetLedger, ToolAttempt, TurnBudget
 from tommy.tools.capabilities import SourceCapabilities
 from tommy.tools.executor import ScopedToolExecutor
 from tommy.tools.roadguard import MockRoadGuardRead
@@ -95,6 +97,39 @@ def test_changed_session_project_and_budget_are_denied(context):
     assert run(executor, context.model_copy(update={"scope": scope})).status == "forbidden"
     assert run(executor, context, budget=Budget(allowed=False)).error.code == "budget_exhausted"
     assert requests == []
+
+
+def test_turn_executor_accepts_distinct_tickets_only_from_its_turn(context):
+    async def exercise():
+        budget = TurnBudget(BudgetLimits(), BudgetLedger(), context.actor.actor_id)
+        foreign_budget = TurnBudget(BudgetLimits(), BudgetLedger(), context.actor.actor_id)
+        executor = ScopedToolExecutor(
+            context,
+            SourceCapabilities(demo=True),
+            MockRoadGuardRead(demo=True, clock=lambda: NOW),
+            DisabledRouting(clock=lambda: NOW),
+            budget_identity=lambda ticket: ticket.turn_identity,
+            clock=lambda: NOW,
+        )
+        first = budget.tool_attempt("one", "projects:one")
+        second = budget.tool_attempt("two", "projects:two")
+        foreign = foreign_budget.tool_attempt("three", "projects:three")
+        assert isinstance(first, ToolAttempt)
+        for ticket in (first, second, foreign):
+            assert await ticket.admit()
+        assert first.turn_identity is second.turn_identity is budget
+        assert (await executor.execute(call(call_id="one"), context, first)).status == "success"
+        assert (await executor.execute(call(call_id="two"), context, second)).status == "success"
+        assert (
+            await executor.execute(call(call_id="three"), context, foreign)
+        ).error.code == "forbidden"
+        assert (await budget.usage()).tool_calls == 2
+        budget.cancel()
+        assert (
+            await executor.execute(call(call_id="one"), context, first)
+        ).error.code == "cancelled"
+
+    asyncio.run(exercise())
 
 
 def test_mock_reads_only(context):
@@ -197,7 +232,8 @@ def test_deterministic_facts(context):
     second = row("demo-other", state="demo_open", depends_on=[first["entity"]])
     executor, _ = setup(context, envelope(first, second))
     result = run(executor, context, call("generate_report", arguments={"report_kind": "progress"}))
-    assert result.name == "generate_report" and result.page is None
+    assert result.name == "generate_report" and result.page is not None
+    assert result.page.complete
     assert fact(result, "closed_count").value == 1
     assert fact(result, "record_count").value == 2
     assert fact(result, "dependency_count").value == 1

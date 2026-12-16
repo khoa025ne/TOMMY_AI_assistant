@@ -238,6 +238,19 @@
           "title": "Label",
           "type": "string"
         },
+        "project_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Project Id"
+        },
         "status_code": {
           "anyOf": [
             {
@@ -419,6 +432,17 @@
         "applicability": {
           "$ref": "#/$defs/Applicability"
         },
+        "entity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EntityRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "kind": {
           "$ref": "#/$defs/SourceKind"
         },
@@ -428,8 +452,21 @@
           "title": "Locator",
           "type": "string"
         },
+        "project_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Project Id"
+        },
         "source_id": {
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:()\\-]{0,127}$",
           "title": "Source Id",
           "type": "string"
         },

@@ -263,6 +263,16 @@
       "title": "Max Evidence Chars",
       "type": "integer"
     },
+    "source_ids": {
+      "default": [],
+      "items": {
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:()\\-]{0,127}$",
+        "type": "string"
+      },
+      "maxItems": 30,
+      "title": "Source Ids",
+      "type": "array"
+    },
     "text": {
       "maxLength": 4000,
       "minLength": 1,

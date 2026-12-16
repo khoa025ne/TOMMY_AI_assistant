@@ -175,6 +175,18 @@ def test_resume_version() -> None:
     assert revised_guide.apply_evidence(verified, revised_course, evidence) == revised_course
 
 
+def test_attestation_cannot_complete_without_sources_or_in_other_revision() -> None:
+    verified = context()
+    guide = CourseGuide(load_guide_courses(FIXTURES), lambda *_: True, clock=lambda: OBSERVED_AT)
+    initial = progress(PM_COURSE, verified)
+    forged = receipt(verified).model_copy(update={"source_ids": ()})
+    assert guide.apply_evidence(verified, initial, forged) == initial
+    stored = guide.apply_evidence(verified, initial, receipt(verified))
+    assert stored.revision == 1
+    revised = verified.model_copy(update={"scope": verified.scope.model_copy(update={"revision": 3})})
+    assert guide.completed_step_ids(revised, stored) == ()
+
+
 @pytest.mark.parametrize(
     "changes",
     [

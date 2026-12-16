@@ -71,6 +71,21 @@ def test_rejects_unsafe_paths(tmp_path, path):
         load_catalog(manifest, tmp_path, expected, demo=True)
 
 
+def test_rejects_manifest_under_private_ancestor_before_read(tmp_path, monkeypatch):
+    from tommy.knowledge import catalog
+
+    directory = tmp_path / "credentials"
+    directory.mkdir()
+    path, expected = write_manifest(directory, [])
+
+    def unexpected_read(*args):
+        pytest.fail("attempted to read a protected path")
+
+    monkeypatch.setattr(catalog, "_read_bounded", unexpected_read)
+    with pytest.raises(CatalogError, match="unsafe catalog path"):
+        load_catalog(path, directory, expected, demo=True)
+
+
 def test_rejects_symlink_before_read(tmp_path, monkeypatch):
     path = tmp_path / "policy.md"
     path.write_bytes(b"sample")

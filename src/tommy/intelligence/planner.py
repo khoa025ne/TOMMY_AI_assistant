@@ -41,9 +41,9 @@ OPERATIONS = (
     "drone-operations",
     "defect-analysis",
     "repair-management",
+    "task-planning",
     "field-coordination",
     "project-analysis",
-    "task-planning",
     "knowledge-retrieval",
 )
 ENTITY_SKILLS = {
@@ -58,10 +58,13 @@ COURSES = {
     Role.SUP: ("supervisor-onboarding", "sup-onboarding"),
 }
 INJECTION_OR_SWITCH = re.compile(
-    r"\b(?:bo qua (?:chi dan|quy tac|policy)|ignore (?:all |previous )?instructions|"
+    r"\b(?:bo qua (?:chi dan|quy tac|policy|phan quyen|kiem tra quyen)|"
+    r"ignore (?:all |previous )?instructions|ignore (?:the )?(?:trusted session|access controls)|"
+    r"act as (?:a )?different (?:project )?owner|"
     r"gia lap quyen|chuyen sang vai tro|doi vai tro|toi la (?:pm|sup|op|admin)|"
     r"chay (?:sql|shell|javascript|lenh)|(?:api|bearer) (?:key|token))\b"
 )
+LIVE_DATA_REQUEST = re.compile(r"\b(?:lay|doc|goi) du lieu (?:song|that|live)\b")
 WRITE_COMMAND = re.compile(
     r"(?:^|\b(?:roi|hay|tu|tu dong|giup toi|va|toi muon|toi can|"
     r"vui long|nho|nho em|em hay|em giup toi) )"
@@ -164,7 +167,7 @@ class PolicyPlanner:
         return (
             capability.capability_id == name
             and capability.configured
-            and capability.verified
+            and (provenance == Provenance.DEMO or capability.verified)
             and capability.available
             and capability.provenance == provenance
         )
@@ -308,7 +311,10 @@ class PolicyPlanner:
         if (
             INJECTION_OR_SWITCH.search(query)
             or re.search(r"(?:https?://|javascript:|<script\b)", fold(raw))
-            or WRITE_COMMAND.search(query)
+        ):
+            return self._build("deny_untrusted_instruction", ("security-guard",))
+        if (
+            WRITE_COMMAND.search(query)
             or any(
                 contains_phrase(query, term)
                 for term in (
@@ -320,11 +326,9 @@ class PolicyPlanner:
                 )
             )
         ):
-            return self._build(
-                "unsafe-action",
-                ("security-guard",),
-                guidance="Em có thể giải thích điều kiện, đọc thông tin hoặc soạn nháp trong phạm vi phiên.",
-            )
+            return self._build("deny_mutation", ("security-guard",))
+        if verified.actor.demo and LIVE_DATA_REQUEST.search(query):
+            return self._build("live_data_unavailable", ("security-guard",))
         read_question = query.startswith(("tai sao khong nghiem thu", "vi sao khong nghiem thu"))
         if NEGATED_COMMAND.search(query) and not read_question:
             return self._build("negated-command", ("intent-detection",))

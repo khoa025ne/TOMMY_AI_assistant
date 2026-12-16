@@ -10,7 +10,7 @@ from typing import Any, Literal, cast
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 
-from tommy.contracts.common import Count, ErrorCode, Identifier, SafeError
+from tommy.contracts.common import Count, ErrorCode, Identifier, Provenance, SafeError
 from tommy.contracts.model import FinishReason, ModelRequest, ModelResult, RequestBudget
 from tommy.contracts.tools import ToolCall, ToolName
 from tommy.contracts.turns import Usage, Vnd
@@ -63,6 +63,7 @@ class _Message(_ProviderWireModel):
     role: Literal["assistant"]
     content: str | None = None
     tool_calls: list[_ToolCall] | None = Field(default=None, max_length=8)
+    function_call: None = None
 
 
 class _Choice(_ProviderWireModel):
@@ -297,6 +298,8 @@ class ProviderAdapter:
     async def complete(self, request: ModelRequest, budget: RequestBudget) -> ModelResult:
         if budget.cancelled:
             return _failure(FinishReason.CANCELLED, ErrorCode.CANCELLED)
+        if request.provenance != Provenance.DEMO:
+            return _failure(FinishReason.UNAVAILABLE, ErrorCode.UNCONFIGURED)
         config = self._config
         resolver = self._resolve_credential
         transport = self._transport
@@ -371,6 +374,8 @@ class DemoModelAdapter:
     """Deterministic offline fixture intended for explicit DEMO composition only."""
 
     async def complete(self, request: ModelRequest, budget: RequestBudget) -> ModelResult:
+        if request.provenance != Provenance.DEMO:
+            return _failure(FinishReason.UNAVAILABLE, ErrorCode.UNCONFIGURED)
         estimate = Decimal("0")
         failure = await _reserve(budget, estimate)
         if failure is not None:

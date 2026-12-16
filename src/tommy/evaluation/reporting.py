@@ -28,7 +28,8 @@ class Revision(WireModel):
     def collect(cls, root: Path) -> "Revision":
         def git(*args: str) -> bytes:
             return subprocess.check_output(
-                ["git", *args], cwd=root, stderr=subprocess.DEVNULL,
+                ["git", "--no-optional-locks", "-c", f"safe.directory={root.resolve().as_posix()}", *args],
+                cwd=root, stderr=subprocess.DEVNULL,
             )
 
         status = git("status", "--porcelain", "-z")
@@ -61,7 +62,7 @@ class RunReport(WireModel):
 def write_report(report: RunReport, output: Path) -> None:
     output.mkdir(parents=True, exist_ok=False)
     (output / "report.json").write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
-    statuses: tuple[Status, ...] = ("PASS", "FAIL", "BLOCKED", "NOT_RUN")
+    statuses: tuple[Status, ...] = ("PASS", "FAIL", "BLOCKED", "DEFERRED_BY_SCOPE", "NOT_RUN")
     summary = [
         "Báo cáo đánh giá RoadGuard Tommy",
         f"Phiên bản báo cáo {report.version}, hợp đồng {report.contract_version}",
@@ -77,13 +78,14 @@ def write_report(report: RunReport, output: Path) -> None:
     xml = ET.Element("testsuite", {
         "name": "tommy-evaluation", "tests": str(len(report.cases)),
         "failures": str(report.count("FAIL")), "errors": str(report.count("BLOCKED")),
-        "skipped": str(report.count("NOT_RUN")),
+        "skipped": str(report.count("NOT_RUN") + report.count("DEFERRED_BY_SCOPE")),
     })
     for case in report.cases:
         reasons = ", ".join(case.reasons)
         summary.append(f"{case.id} {case.evaluation_type} {case.status} {reasons}".rstrip())
         elem = ET.SubElement(xml, "testcase", {"name": case.id, "classname": case.evaluation_type})
-        tag = {"FAIL": "failure", "BLOCKED": "error", "NOT_RUN": "skipped"}.get(case.status)
+        tag = {"FAIL": "failure", "BLOCKED": "error", "NOT_RUN": "skipped",
+               "DEFERRED_BY_SCOPE": "skipped"}.get(case.status)
         if tag:
             ET.SubElement(elem, tag, {"message": reasons})
     (output / "report.txt").write_text("\n".join(summary) + "\n", encoding="utf-8")

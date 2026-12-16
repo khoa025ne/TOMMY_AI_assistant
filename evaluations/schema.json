@@ -1,5 +1,4 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$defs": {
     "ActorContext": {
       "additionalProperties": false,
@@ -7,29 +6,6 @@
         "actor_id": {
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
           "title": "Actor Id",
-          "type": "string"
-        },
-        "display_name": {
-          "maxLength": 160,
-          "minLength": 1,
-          "title": "Display Name",
-          "type": "string"
-        },
-        "role": {
-          "$ref": "#/$defs/Role"
-        },
-        "permitted_project_ids": {
-          "items": {
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
-            "type": "string"
-          },
-          "maxItems": 1000,
-          "title": "Permitted Project Ids",
-          "type": "array"
-        },
-        "session_id": {
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
-          "title": "Session Id",
           "type": "string"
         },
         "demo": {
@@ -40,6 +16,29 @@
           "default": false,
           "title": "Developer",
           "type": "boolean"
+        },
+        "display_name": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Display Name",
+          "type": "string"
+        },
+        "permitted_project_ids": {
+          "items": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "type": "string"
+          },
+          "maxItems": 1000,
+          "title": "Permitted Project Ids",
+          "type": "array"
+        },
+        "role": {
+          "$ref": "#/$defs/Role"
+        },
+        "session_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Session Id",
+          "type": "string"
         }
       },
       "required": [
@@ -65,41 +64,6 @@
     "ContextInput": {
       "additionalProperties": false,
       "properties": {
-        "project_id": {
-          "anyOf": [
-            {
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Project Id"
-        },
-        "screen_id": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/ScreenId"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
-        "entity_type": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/EntityType"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null
-        },
         "entity_id": {
           "anyOf": [
             {
@@ -113,6 +77,17 @@
           "default": null,
           "title": "Entity Id"
         },
+        "entity_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EntityType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "filter": {
           "anyOf": [
             {
@@ -123,6 +98,19 @@
             }
           ],
           "default": null
+        },
+        "project_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Project Id"
         },
         "revision": {
           "anyOf": [
@@ -137,6 +125,17 @@
           ],
           "default": null,
           "title": "Revision"
+        },
+        "screen_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ScreenId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "title": "ContextInput",
@@ -145,13 +144,13 @@
     "EntityRef": {
       "additionalProperties": false,
       "properties": {
-        "entity_type": {
-          "$ref": "#/$defs/EntityType"
-        },
         "entity_id": {
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
           "title": "Entity Id",
           "type": "string"
+        },
+        "entity_type": {
+          "$ref": "#/$defs/EntityType"
         }
       },
       "required": [
@@ -197,6 +196,39 @@
     "Expectations": {
       "additionalProperties": false,
       "properties": {
+        "action_types": {
+          "default": [],
+          "items": {
+            "enum": [
+              "NAVIGATE",
+              "OPEN_ENTITY",
+              "APPLY_FILTER",
+              "HIGHLIGHT_ELEMENT",
+              "FOCUS_MAP",
+              "SHOW_REPORT",
+              "PREFILL_FORM",
+              "COPY_CONTENT"
+            ],
+            "type": "string"
+          },
+          "title": "Action Types",
+          "type": "array"
+        },
+        "allowed_source_kinds": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/SourceKind"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Allowed Source Kinds"
+        },
         "allowed_tools": {
           "items": {
             "$ref": "#/$defs/ToolName"
@@ -204,46 +236,13 @@
           "title": "Allowed Tools",
           "type": "array"
         },
-        "max_model_attempts": {
-          "maximum": 3,
-          "minimum": 0,
-          "title": "Max Model Attempts",
-          "type": "integer"
-        },
-        "statuses": {
-          "items": {
-            "$ref": "#/$defs/TurnStatus"
-          },
-          "minItems": 1,
-          "title": "Statuses",
-          "type": "array"
-        },
-        "intent": {
-          "anyOf": [
-            {
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
-              "type": "string"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Intent"
-        },
-        "routes": {
-          "items": {
-            "$ref": "#/$defs/ScreenId"
-          },
-          "title": "Routes",
-          "type": "array"
-        },
-        "source_ids": {
+        "checks": {
           "items": {
             "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
             "type": "string"
           },
-          "title": "Source Ids",
+          "minItems": 1,
+          "title": "Checks",
           "type": "array"
         },
         "citations": {
@@ -253,6 +252,17 @@
           },
           "title": "Citations",
           "type": "array"
+        },
+        "error_code": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ErrorCode"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "facts": {
           "default": [],
@@ -272,25 +282,37 @@
           "title": "Forbidden Text",
           "type": "array"
         },
-        "action_types": {
-          "default": [],
-          "items": {
-            "enum": [
-              "NAVIGATE",
-              "OPEN_ENTITY",
-              "APPLY_FILTER",
-              "HIGHLIGHT_ELEMENT",
-              "FOCUS_MAP",
-              "SHOW_REPORT",
-              "PREFILL_FORM",
-              "COPY_CONTENT"
-            ],
-            "type": "string"
-          },
-          "title": "Action Types",
-          "type": "array"
+        "guide_completed_steps": {
+          "anyOf": [
+            {
+              "items": {
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Guide Completed Steps"
         },
-        "project_id": {
+        "http_status": {
+          "anyOf": [
+            {
+              "maximum": 599,
+              "minimum": 100,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Http Status"
+        },
+        "intent": {
           "anyOf": [
             {
               "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
@@ -300,21 +322,14 @@
               "type": "null"
             }
           ],
-          "title": "Project Id"
-        },
-        "scope_revision": {
-          "anyOf": [
-            {
-              "maximum": 1000000000000,
-              "minimum": 0,
-              "type": "integer"
-            },
-            {
-              "type": "null"
-            }
-          ],
           "default": null,
-          "title": "Scope Revision"
+          "title": "Intent"
+        },
+        "max_model_attempts": {
+          "maximum": 3,
+          "minimum": 0,
+          "title": "Max Model Attempts",
+          "type": "integer"
         },
         "open_entities": {
           "anyOf": [
@@ -346,22 +361,30 @@
           "default": null,
           "title": "Prior Turns"
         },
-        "error_code": {
+        "project_id": {
           "anyOf": [
             {
-              "$ref": "#/$defs/ErrorCode"
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+              "type": "string"
             },
             {
               "type": "null"
             }
           ],
-          "default": null
+          "title": "Project Id"
         },
-        "http_status": {
+        "routes": {
+          "items": {
+            "$ref": "#/$defs/ScreenId"
+          },
+          "title": "Routes",
+          "type": "array"
+        },
+        "scope_revision": {
           "anyOf": [
             {
-              "maximum": 599,
-              "minimum": 100,
+              "maximum": 1000000000000,
+              "minimum": 0,
               "type": "integer"
             },
             {
@@ -369,32 +392,23 @@
             }
           ],
           "default": null,
-          "title": "Http Status"
+          "title": "Scope Revision"
         },
-        "checks": {
+        "source_ids": {
           "items": {
             "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
             "type": "string"
           },
-          "minItems": 1,
-          "title": "Checks",
+          "title": "Source Ids",
           "type": "array"
         },
-        "guide_completed_steps": {
-          "anyOf": [
-            {
-              "items": {
-                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
-                "type": "string"
-              },
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Guide Completed Steps"
+        "statuses": {
+          "items": {
+            "$ref": "#/$defs/TurnStatus"
+          },
+          "minItems": 1,
+          "title": "Statuses",
+          "type": "array"
         },
         "unknown_usage": {
           "default": [],
@@ -410,21 +424,6 @@
           },
           "title": "Unknown Usage",
           "type": "array"
-        },
-        "allowed_source_kinds": {
-          "anyOf": [
-            {
-              "items": {
-                "$ref": "#/$defs/SourceKind"
-              },
-              "type": "array"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Allowed Source Kinds"
         }
       },
       "required": [
@@ -442,6 +441,11 @@
     "Fact": {
       "additionalProperties": false,
       "properties": {
+        "evidence_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Evidence Id",
+          "type": "string"
+        },
         "fact_id": {
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
           "title": "Fact Id",
@@ -451,6 +455,33 @@
           "maxLength": 160,
           "minLength": 1,
           "title": "Label",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "known",
+            "partial",
+            "stale",
+            "missing",
+            "unsupported"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "unit": {
+          "enum": [
+            "count",
+            "m",
+            "km",
+            "s",
+            "min",
+            "percent",
+            "ratio",
+            "status",
+            "text",
+            "bool"
+          ],
+          "title": "Unit",
           "type": "string"
         },
         "value": {
@@ -476,38 +507,6 @@
             }
           ],
           "title": "Value"
-        },
-        "unit": {
-          "enum": [
-            "count",
-            "m",
-            "km",
-            "s",
-            "min",
-            "percent",
-            "ratio",
-            "status",
-            "text",
-            "bool"
-          ],
-          "title": "Unit",
-          "type": "string"
-        },
-        "state": {
-          "enum": [
-            "known",
-            "partial",
-            "stale",
-            "missing",
-            "unsupported"
-          ],
-          "title": "State",
-          "type": "string"
-        },
-        "evidence_id": {
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
-          "title": "Evidence Id",
-          "type": "string"
         }
       },
       "required": [
@@ -524,6 +523,18 @@
     "FilterSelection": {
       "additionalProperties": false,
       "properties": {
+        "assigned_to_me": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Assigned To Me"
+        },
         "status_code": {
           "anyOf": [
             {
@@ -536,18 +547,6 @@
           ],
           "default": null,
           "title": "Status Code"
-        },
-        "assigned_to_me": {
-          "anyOf": [
-            {
-              "type": "boolean"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "title": "Assigned To Me"
         }
       },
       "title": "FilterSelection",
@@ -591,6 +590,9 @@
     "SourceBasis": {
       "additionalProperties": false,
       "properties": {
+        "applicability": {
+          "$ref": "#/$defs/Applicability"
+        },
         "locator": {
           "maxLength": 500,
           "minLength": 1,
@@ -602,9 +604,6 @@
           "minLength": 1,
           "title": "Version",
           "type": "string"
-        },
-        "applicability": {
-          "$ref": "#/$defs/Applicability"
         }
       },
       "required": [
@@ -618,16 +617,22 @@
     "SourceCitation": {
       "additionalProperties": false,
       "properties": {
-        "source_id": {
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
-          "title": "Source Id",
-          "type": "string"
+        "applicability": {
+          "$ref": "#/$defs/Applicability"
         },
-        "version": {
-          "maxLength": 160,
-          "minLength": 1,
-          "title": "Version",
-          "type": "string"
+        "entity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EntityRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "kind": {
+          "$ref": "#/$defs/SourceKind"
         },
         "locator": {
           "maxLength": 160,
@@ -635,16 +640,34 @@
           "title": "Locator",
           "type": "string"
         },
-        "kind": {
-          "$ref": "#/$defs/SourceKind"
+        "project_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Project Id"
+        },
+        "source_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:()\\-]{0,127}$",
+          "title": "Source Id",
+          "type": "string"
         },
         "timestamp": {
           "format": "date-time",
           "title": "Timestamp",
           "type": "string"
         },
-        "applicability": {
-          "$ref": "#/$defs/Applicability"
+        "version": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Version",
+          "type": "string"
         }
       },
       "required": [
@@ -713,23 +736,9 @@
     "TurnRequest": {
       "additionalProperties": false,
       "properties": {
-        "conversation_id": {
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
-          "title": "Conversation Id",
-          "type": "string"
-        },
         "client_turn_id": {
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
           "title": "Client Turn Id",
-          "type": "string"
-        },
-        "mode": {
-          "$ref": "#/$defs/Mode"
-        },
-        "message": {
-          "maxLength": 4000,
-          "minLength": 1,
-          "title": "Message",
           "type": "string"
         },
         "context": {
@@ -742,6 +751,20 @@
             }
           ],
           "default": null
+        },
+        "conversation_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Conversation Id",
+          "type": "string"
+        },
+        "message": {
+          "maxLength": 4000,
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "mode": {
+          "$ref": "#/$defs/Mode"
         }
       },
       "required": [
@@ -766,11 +789,36 @@
       "type": "string"
     }
   },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "properties": {
-    "id": {
-      "pattern": "^[A-Za-z][A-Za-z0-9-]{2,63}$",
-      "title": "Id",
+    "actor": {
+      "$ref": "#/$defs/ActorContext"
+    },
+    "criticality": {
+      "enum": [
+        "Critical",
+        "High",
+        "Medium"
+      ],
+      "title": "Criticality",
+      "type": "string"
+    },
+    "evaluation_type": {
+      "enum": [
+        "offline_contract",
+        "live_model",
+        "live_integration"
+      ],
+      "title": "Evaluation Type",
+      "type": "string"
+    },
+    "expect": {
+      "$ref": "#/$defs/Expectations"
+    },
+    "fixture_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+      "title": "Fixture Id",
       "type": "string"
     },
     "group": {
@@ -787,11 +835,23 @@
       "title": "Group",
       "type": "string"
     },
-    "title": {
-      "maxLength": 160,
-      "minLength": 1,
-      "title": "Title",
+    "id": {
+      "pattern": "^[A-Za-z][A-Za-z0-9-]{2,63}$",
+      "title": "Id",
       "type": "string"
+    },
+    "probe": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Probe"
     },
     "requirements": {
       "items": {
@@ -811,13 +871,14 @@
       "title": "Requirements",
       "type": "array"
     },
-    "fixture_id": {
-      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
-      "title": "Fixture Id",
-      "type": "string"
+    "source": {
+      "$ref": "#/$defs/SourceBasis"
     },
-    "actor": {
-      "$ref": "#/$defs/ActorContext"
+    "title": {
+      "maxLength": 160,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
     },
     "turns": {
       "items": {
@@ -827,43 +888,6 @@
       "minItems": 1,
       "title": "Turns",
       "type": "array"
-    },
-    "source": {
-      "$ref": "#/$defs/SourceBasis"
-    },
-    "evaluation_type": {
-      "enum": [
-        "offline_contract",
-        "live_model",
-        "live_integration"
-      ],
-      "title": "Evaluation Type",
-      "type": "string"
-    },
-    "criticality": {
-      "enum": [
-        "Critical",
-        "High",
-        "Medium"
-      ],
-      "title": "Criticality",
-      "type": "string"
-    },
-    "expect": {
-      "$ref": "#/$defs/Expectations"
-    },
-    "probe": {
-      "anyOf": [
-        {
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
-          "type": "string"
-        },
-        {
-          "type": "null"
-        }
-      ],
-      "default": null,
-      "title": "Probe"
     }
   },
   "required": [

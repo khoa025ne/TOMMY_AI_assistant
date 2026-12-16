@@ -8,6 +8,8 @@ from .network import offline_network
 from .reporting import Revision, RunReport
 from .scenarios import Scenario, Suite
 
+BROWSER_ONLY = {"accessibility-keyboard-and-status"}
+
 
 @dataclass(frozen=True)
 class LocalComposition:
@@ -33,7 +35,12 @@ async def run_suite(
         ready = ready and denied == 0
     results = []
     for case in suite.cases:
-        if ready and composition:
+        if ready and case.id in BROWSER_ONLY and case.evaluation_type == "offline_contract":
+            results.append(CaseResult(
+                id=case.id, evaluation_type=case.evaluation_type, scope="assembled_local",
+                status="DEFERRED_BY_SCOPE", reasons=("browser_only",),
+            ))
+        elif ready and composition:
             results.append(await _run_scenario(case, composition.runner, "assembled_local"))
         else:
             results.append(await run_scenario(case, None))
@@ -69,6 +76,8 @@ def gate_failures(report: RunReport, suite: Suite, revision: Revision) -> tuple[
                     or result.observed_paid_calls is not None
                     or result.observed_trace_events is not None):
                 reasons.append("deferred_result")
+            continue
+        if case.id in BROWSER_ONLY and result.status == "DEFERRED_BY_SCOPE" and result.reasons == ("browser_only",):
             continue
         if not _offline_pass(result, case):
             reasons.append("required_offline")

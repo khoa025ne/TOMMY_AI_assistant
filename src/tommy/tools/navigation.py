@@ -100,14 +100,20 @@ class ActionRegistry:
                 raise ValueError("duplicate server action ID")
             self._grants[key] = grant
 
+    def issue(self, action: object, context: VerifiedContext) -> ActionDecision:
+        """Register a semantic action produced by the server for a verified context."""
+        return self._evaluate(action, context, issue=True)
+
     def validate(self, action: object, context: VerifiedContext) -> ActionDecision:
+        return self._evaluate(action, context, issue=False)
+
+    def _evaluate(
+        self, candidate: object, context: VerifiedContext, *, issue: bool
+    ) -> ActionDecision:
         try:
-            action = _parse_action(action)
+            action = _parse_action(candidate)
         except ValidationError:
             return ActionDecision(allowed=False, reason="invalid_action")
-        return self._validate(action, context)
-
-    def _validate(self, action: Action, context: VerifiedContext) -> ActionDecision:
         if action.scope != context.scope or self._clock() >= action.expires_at:
             return ActionDecision(allowed=False, reason="stale_context")
         screen = _screen(action)
@@ -118,16 +124,24 @@ class ActionRegistry:
             return ActionDecision(allowed=False, reason="scope_forbidden")
         if context.entity is not None and not entity_in_scope(context.entity, context):
             return ActionDecision(allowed=False, reason="entity_forbidden")
-        grant = self._grants.get(
-            (context.actor.actor_id, context.actor.session_id, action.action_id)
-        )
-        if grant is None or action != grant.action or not same_context(grant.context, context):
-            return ActionDecision(allowed=False, reason="unknown_action")
         if not _valid_target(action, context):
             return ActionDecision(allowed=False, reason="target_forbidden")
         capability = self._capabilities.get(CapabilityId.NAVIGATION, context.actor)
-        if not capability.available or capability.provenance != Provenance.DEMO:
+        if (
+            capability.capability_id != CapabilityId.NAVIGATION
+            or not capability.configured
+            or not capability.available
+            or capability.provenance != Provenance.DEMO
+        ):
             return ActionDecision(allowed=False, reason="navigation_unavailable")
+        key = (context.actor.actor_id, context.actor.session_id, action.action_id)
+        grant = (
+            self._grants.setdefault(key, ActionGrant(context, action))
+            if issue
+            else self._grants.get(key)
+        )
+        if grant is None or action != grant.action or not same_context(grant.context, context):
+            return ActionDecision(allowed=False, reason="unknown_action")
         return ActionDecision(allowed=True, reason="demo_preview", action=action)
 
     def resolve(self, action: object, context: VerifiedContext) -> ActionResolution:

@@ -8,7 +8,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import cast
+from typing import Literal, cast
 
 from tommy.contracts.common import Applicability, Role, VerifiedContext
 from tommy.contracts.model import RetrievalQuery
@@ -68,13 +68,14 @@ class RebuildResult:
 
 @dataclass(frozen=True, slots=True)
 class IndexStatus:
-    status: str
+    status: Literal["ready", "unavailable", "stale"]
     generation: str | None = None
     approved_sources: int = 0
     indexed_chunks: int = 0
     as_of: str | None = None
     size_bytes: int = 0
     demo: bool | None = None
+    catalog_digest: str | None = None
     keyword_backend: str | None = None
     vector_model: str | None = None
     vector_version: str | None = None
@@ -105,6 +106,7 @@ def eligible(spec: SourceSpec, query: RetrievalQuery) -> bool:
         spec.approval == "approved"
         and spec.applicability == query.applicability
         and query.applicability in {Applicability.CURRENT, Applicability.PROPOSED}
+        and (not query.source_ids or spec.source_id in query.source_ids)
         and (not query.versions or spec.version in query.versions)
         and context.verified_at >= spec.effective_at
         and (spec.expires_at is None or context.verified_at < spec.expires_at)
@@ -169,14 +171,14 @@ class SQLiteKnowledgeIndex:
 
     def _snapshot(
         self, demo: bool, config: VectorConfig | None,
-    ) -> tuple[str | None, str | None, set[str], dict[str, bytes], str | None]:
+    ) -> tuple[sqlite3.Row | None, set[str], dict[str, bytes]]:
         if not self.path.exists():
-            return None, None, set(), {}, None
+            return None, set(), {}
         with self._connection() as conn:
             conn.execute("BEGIN")
             state = self._state(conn)
             if state is None:
-                return None, None, set(), {}, None
+                return None, set(), {}
             if bool(state["demo"]) != demo:
                 raise IndexError("DEMO and runtime indexes require separate database paths")
             keys = {row[0] for row in conn.execute("SELECT source_key FROM sources")}
@@ -186,7 +188,7 @@ class SQLiteKnowledgeIndex:
                     "SELECT content_hash, vector FROM vector_cache WHERE vector_key = ?",
                     (config.key,),
                 ).fetchall())
-            return state["generation"], state["chunk_policy"], keys, cache, state["vector_key"]
+            return state, keys, cache
 
     async def rebuild(
         self,
@@ -195,6 +197,9 @@ class SQLiteKnowledgeIndex:
         embedding: FixtureEmbedding | None = None,
         target_chars: int = DEFAULT_TARGET_CHARS,
         force: bool = False,
+        expected_generation: str | None = None,
+        require_expected_generation: bool = False,
+        retire_only: bool = False,
     ) -> RebuildResult:
         if not 1 <= target_chars <= 4000:
             raise CatalogError("invalid chunk target")
@@ -203,13 +208,32 @@ class SQLiteKnowledgeIndex:
         config = embedding.config if embedding is not None else None
         policy = f"{CHUNK_POLICY_VERSION}:{target_chars}"
         source_specs = {asset.spec.key: asset.spec for asset in catalog.assets}
-        generation = sha256(json.dumps([
-            SCHEMA_VERSION, catalog.digest, catalog.demo, policy, config.key if config else None,
-            sorted(source_specs),
-        ]).encode())
-        base, old_policy, old_keys, cache, old_vector_key = self._snapshot(catalog.demo, config)
-        if base == generation and not force:
-            return RebuildResult(generation, 0, 0, 0)
+        state, old_keys, cache = self._snapshot(catalog.demo, config)
+        base: str | None = state["generation"] if state is not None else None
+        old_policy = state["chunk_policy"] if state is not None else None
+        old_vector_key = state["vector_key"] if state is not None else None
+        vector_key = config.key if config else None
+        if (
+            expected_generation is not None and expected_generation != base
+            or require_expected_generation and expected_generation != base
+        ):
+            raise IndexError("current generation does not match --expect-generation")
+        if retire_only and source_specs.keys() - old_keys:
+            raise IndexError("retire cannot add or replace approved sources")
+        unchanged = (
+            state is not None and state["catalog_digest"] == catalog.digest and old_policy == policy
+            and old_vector_key == vector_key and old_keys == source_specs.keys()
+        )
+        if unchanged and base is not None:
+            if not force:
+                return RebuildResult(base, 0, 0, 0)
+            generation = base
+        else:
+            # Reapproving an older manifest creates a fresh activation, preventing stale reads (A→B→A).
+            generation = sha256(json.dumps([
+                base, SCHEMA_VERSION, catalog.digest, catalog.demo, policy, vector_key,
+                sorted(source_specs),
+            ]).encode())
         retired = old_keys - source_specs.keys()
         replaced = force or old_policy != policy
         kept = old_keys & source_specs.keys() if not replaced else set()
@@ -348,6 +372,7 @@ class SQLiteKnowledgeIndex:
             if state is None:
                 return IndexStatus("unavailable", size_bytes=self.path.stat().st_size)
             approved_sources = conn.execute("SELECT count(*) FROM sources").fetchone()[0]
+            status: Literal["ready", "unavailable", "stale"]
             if expected_catalog_digest not in (None, state["catalog_digest"]):
                 status = "stale"
             else:
@@ -358,6 +383,7 @@ class SQLiteKnowledgeIndex:
                 approved_sources=approved_sources,
                 indexed_chunks=conn.execute("SELECT count(*) FROM chunks").fetchone()[0],
                 as_of=state["as_of"], size_bytes=self.path.stat().st_size, demo=bool(state["demo"]),
+                catalog_digest=state["catalog_digest"],
                 keyword_backend="fts5" if make_fts(conn, self.use_fts) else "token",
                 vector_model=state["vector_model"], vector_version=state["vector_version"],
                 vector_dimension=state["vector_dimension"],

@@ -2,6 +2,7 @@ import json
 import re
 from collections.abc import Iterable
 from datetime import datetime
+from typing import cast
 
 from pydantic import Field, ValidationError
 
@@ -16,7 +17,17 @@ from tommy.contracts.common import (
     WireModel,
 )
 from tommy.contracts.model import EvidenceChunk
-from tommy.contracts.tools import OperationStatus, ToolCall, ToolResult
+from tommy.contracts.tools import (
+    DefectDetailsCall,
+    FieldResultsCall,
+    OperationStatus,
+    ProjectTimelineCall,
+    ReadRecord,
+    RoadGuardRead,
+    ToolCall,
+    ToolResult,
+)
+from tommy.tools.projections import DEMO_STATES, explicit_entity
 
 _SENSITIVE = re.compile(
     r"(?i)(?:\b(?:bearer|api[-_ ]?key|password|set-cookie)\s*[:= ]\s*\S+"
@@ -38,9 +49,15 @@ def contains_instruction(text: str) -> bool:
     return _INSTRUCTION.search(text) is not None
 
 
-def safe_source(source: SourceCitation, provenance: Provenance, as_of: datetime) -> bool:
+def safe_source(
+    source: SourceCitation,
+    provenance: Provenance,
+    as_of: datetime,
+    *,
+    applicability: Applicability = Applicability.CURRENT,
+) -> bool:
     return (
-        source.applicability == Applicability.CURRENT
+        source.applicability == applicability
         and source.timestamp <= as_of
         and (source.kind != SourceKind.FIXTURE or provenance == Provenance.DEMO)
         and not any(
@@ -66,6 +83,8 @@ def select_evidence(
     priorities: tuple[Identifier, ...],
     provenance: Provenance,
     now: datetime,
+    *,
+    applicability: Applicability = Applicability.CURRENT,
 ) -> tuple[EvidenceChunk, ...]:
     priority = {source_id: index for index, source_id in enumerate(priorities)}
     selected: list[EvidenceChunk] = []
@@ -81,7 +100,7 @@ def select_evidence(
                 SourceKind.DOCUMENT,
                 SourceKind.FIXTURE,
             }
-            and safe_source(chunk.source, provenance, now)
+            and safe_source(chunk.source, provenance, now, applicability=applicability)
             and not sensitive(chunk.text)
             and not contains_instruction(chunk.text)
         ):
@@ -160,7 +179,8 @@ def safe_tool_result(
         or not result.evidence_ids
     ):
         return False
-    if not all(
+    demo_read = _demo_read_source(result, call)
+    if not demo_read and not all(
         safe_source(source, provenance, result.as_of)
         and source.kind
         in {
@@ -171,13 +191,18 @@ def safe_tool_result(
     ):
         return False
     evidence = set(result.evidence_ids)
+    if len(evidence) != len(result.sources) or evidence != {source.source_id for source in result.sources}:
+        return False
     if any(sensitive(identifier) for identifier in evidence):
         return False
-    if result.page is not None and any(
+    records = result.page.records if result.page is not None else ()
+    if any(
         record.evidence_id not in evidence
+        or (demo_read and record.project_id != result.sources[0].project_id)
         or contains_instruction(record.label)
         or sensitive(record.label)
-        for record in result.page.records
+        or (demo_read and record.status_code not in DEMO_STATES | {None})
+        for record in records
     ):
         return False
     return all(
@@ -185,9 +210,66 @@ def safe_tool_result(
         and not sensitive(fact.fact_id)
         and not sensitive(fact.label)
         and not contains_instruction(fact.label)
-        and not isinstance(fact.value, str)
+        and (
+            not isinstance(fact.value, str)
+            or (demo_read and _safe_demo_fact(fact, fact.value, call, records))
+        )
         for fact in result.facts
     )
+
+
+def _demo_read_source(result: ToolResult, call: ToolCall) -> bool:
+    if result.provenance != Provenance.DEMO or result.page is None or len(result.sources) != 1:
+        return False
+    source = result.sources[0]
+    return (
+        source.kind == SourceKind.FIXTURE
+        and source.applicability == Applicability.UNKNOWN
+        and source.version == "04-demo-v1"
+        and source.locator == f"fixture:{call.name}"
+        and source.timestamp == result.as_of
+        and re.fullmatch(r"demo-read-[0-9a-f]{32}", source.source_id) is not None
+        and result.evidence_ids == (source.source_id,)
+        and (
+            source.project_id is not None
+            and result.scope.project_id in {None, source.project_id}
+            and source.entity == explicit_entity(cast("RoadGuardRead", call))
+        )
+    )
+
+
+def _safe_demo_fact(
+    fact: Fact, value: str, call: ToolCall, records: tuple[ReadRecord, ...]
+) -> bool:
+    if fact.state != "known" or sensitive(value) or contains_instruction(value):
+        return False
+    if fact.fact_id == "record_status":
+        if isinstance(call, FieldResultsCall):
+            expected = ("field_task", call.arguments.task_id)
+        elif isinstance(call, DefectDetailsCall):
+            expected = ("defect", call.arguments.defect_id)
+        else:
+            return False
+        return (
+            fact.unit == "status"
+            and value in DEMO_STATES
+            and len(records) == 1
+            and (records[0].entity.entity_type, records[0].entity.entity_id) == expected
+            and records[0].status_code == value
+        )
+    if not (
+        isinstance(call, ProjectTimelineCall)
+        and fact.unit == "text"
+        and re.fullmatch(r"dependency_[1-9][0-9]*", fact.fact_id)
+    ):
+        return False
+    ends = value.split(" → ")
+    entities = {
+        f"{item.entity.entity_type}/{item.entity.entity_id}"
+        for item in records
+        if item.entity.entity_id.startswith("demo-")
+    }
+    return len(ends) == 2 and ends[0] != ends[1] and set(ends) <= entities
 
 
 def safe_fact_context(facts: tuple[Fact, ...]) -> str:

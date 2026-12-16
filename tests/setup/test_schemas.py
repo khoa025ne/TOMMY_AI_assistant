@@ -31,10 +31,11 @@ def test_contract_fixtures_validate_in_python_and_json_schema(model, alias, fixt
     Draft202012Validator(schema, format_checker=FormatChecker()).validate(json.loads(data))
 
 
-def test_setup_has_no_outbound_provider(monkeypatch):
+def test_assembled_service_has_no_outbound_provider(monkeypatch, tmp_path):
     from httpx import ASGITransport, AsyncClient
 
     from tommy.app import create_app
+    from tommy.config import Settings
 
     def forbid(*args, **kwargs):
         pytest.fail("Unexpected network connection")
@@ -44,9 +45,12 @@ def test_setup_has_no_outbound_provider(monkeypatch):
         monkeypatch.setattr(socket.socket, "connect", forbid)
         monkeypatch.setattr(socket.socket, "connect_ex", forbid)
         monkeypatch.setattr(socket, "getaddrinfo", forbid)
-        app = create_app()
+        app = create_app(Settings(storage_dir=tmp_path))
         transport = ASGITransport(app=app, client=("127.0.0.1", 5300))
-        async with AsyncClient(transport=transport, base_url="http://127.0.0.1:8010") as client:
+        async with (
+            app.router.lifespan_context(app),
+            AsyncClient(transport=transport, base_url="http://127.0.0.1:8010") as client,
+        ):
             assert (await client.get("/healthz")).status_code == 200
             assert (await client.get("/v1/capabilities")).status_code == 200
             assert (await client.post("/v1/turns", json={})).status_code == 401

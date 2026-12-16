@@ -7,6 +7,7 @@ from binascii import Error as Base64Error
 from collections.abc import Callable, Coroutine, Iterator
 from contextlib import closing, contextmanager
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from functools import wraps
 from hashlib import sha256
 from pathlib import Path
@@ -46,6 +47,7 @@ from tommy.contracts.common import (
     VerifiedContext,
 )
 from tommy.contracts.storage import (
+    AggregateUsage,
     CancelResult,
     ClaimStatus,
     ConversationDetail,
@@ -55,8 +57,10 @@ from tommy.contracts.storage import (
     TraceEvent,
     TraceReport,
     TurnClaim,
+    UsageReport,
 )
 from tommy.contracts.turns import (
+    GuideEvidence,
     GuideEvidenceKind,
     GuideProgress,
     TurnRequest,
@@ -68,6 +72,7 @@ from tommy.core.telemetry.trace import sanitize_event
 
 Clock = Callable[[], datetime]
 SESSION_TTL = timedelta(minutes=30)
+ABANDONED_TURN_AFTER = timedelta(minutes=2)
 HISTORY_RETENTION = timedelta(days=30)
 TELEMETRY_RETENTION = timedelta(days=7)
 MAX_REVISION = 10**12
@@ -122,6 +127,15 @@ turns = table(
             "response_json",
         )
     ),
+)
+operations = table("core_operations", column("turn_id"), column("kind"), column("operation_key"))
+early_cancellations = table(
+    "core_early_cancellations", column("session_id"), column("conversation_id"),
+    column("client_turn_id"), column("revision"), column("project_id"), column("turn_id"),
+)
+guide_receipts = table(
+    "core_guide_receipts", column("evidence_id"), column("session_id"), column("conversation_id"),
+    column("binding"), column("observed_at"),
 )
 progresses = table(
     "core_guide_progress",
@@ -322,6 +336,15 @@ def _provenance(actor: ActorContext) -> Provenance:
     return Provenance.DEMO if actor.demo else Provenance.VERIFIED
 
 
+def _cancelled_response(actor: ActorContext, scope: Scope, turn_id: str, now: datetime) -> TurnResponse:
+    message = "Lượt trao đổi đã được hủy."
+    return TurnResponse(
+        turn_id=turn_id, status=TurnStatus.CANCELLED, message=message, scope=scope,
+        provenance=_provenance(actor), usage=Usage(), trace_id=turn_id, as_of=now,
+        error=SafeError(code=ErrorCode.CANCELLED, safe_message=message, retryable=False),
+    )
+
+
 def _public_response(encoded: str, now: datetime) -> TurnResponse:
     response = TurnResponse.model_validate_json(encoded)
     actions = tuple(action for action in response.actions if action.expires_at > now)
@@ -402,19 +425,26 @@ class _Store:
 
 class SQLiteSessionStore(_Store):
     @_in_worker
-    def issue(self, actor: ActorContext, *, ttl: timedelta = SESSION_TTL) -> str | None:
+    def issue(
+        self, actor: ActorContext, *, ttl: timedelta = SESSION_TTL, max_active: int | None = None,
+    ) -> str | None:
         """Issue an opaque token to the caller for one fresh, server-owned session ID."""
         if ttl <= timedelta(0):
             raise ValueError("session TTL must be positive")
         token = token_urlsafe(32)
         with _transaction(self._engine, write=True) as connection:
+            now = self._clock()
+            if max_active is not None and len(connection.execute(select(sessions.c.session_id).where(
+                sessions.c.expires_at > _timestamp(now),
+            ).limit(max_active)).all()) >= max_active:
+                return None
             result = connection.execute(
                 insert(sessions)
                 .values(
                     session_id=actor.session_id,
                     token_hash=sha256(token.encode()).hexdigest(),
                     actor_json=actor.model_dump_json(),
-                    expires_at=_timestamp(self._clock() + ttl),
+                    expires_at=_timestamp(now + ttl),
                 )
                 .on_conflict_do_nothing(index_elements=[sessions.c.session_id])
             )
@@ -447,6 +477,73 @@ class SQLiteSessionStore(_Store):
 
 
 class SQLiteConversationStore(_Store):
+    @_in_worker
+    def response_for_action(self, actor: ActorContext, scope: Scope, turn_id: str) -> TurnResponse | None:
+        with _transaction(self._engine) as connection:
+            now = self._clock()
+            if not _is_current_scope(connection, actor, scope, _timestamp(now)):
+                return None
+            encoded = connection.execute(select(turns.c.response_json).where(
+                turns.c.turn_id == turn_id, turns.c.conversation_id == scope.conversation_id,
+                turns.c.revision == scope.revision, turns.c.state == "final",
+                turns.c.created_at > _timestamp(now - HISTORY_RETENTION),
+            )).scalar_one_or_none()
+            return _public_response(encoded, now) if encoded else None
+
+    @_in_worker
+    def verified_scope(
+        self, actor: ActorContext, conversation_id: str
+    ) -> tuple[Scope, EntityRef | None] | None:
+        with _transaction(self._engine) as connection:
+            if not _have_actor(connection, actor, _timestamp(self._clock())):
+                raise PermissionError("session unavailable")
+            row = connection.execute(select(conversations).where(
+                conversations.c.conversation_id == conversation_id
+            )).mappings().one_or_none()
+            if row is None:
+                return None
+            if (row["retired"] or row["actor_id"] != actor.actor_id or row["session_id"] != actor.session_id
+                or (row["project_id"] is not None and row["project_id"] not in actor.permitted_project_ids)):
+                raise LookupError("conversation unavailable")
+            entity = None if row["entity_id"] is None else EntityRef(
+                entity_type=EntityType(row["entity_type"]), entity_id=row["entity_id"],
+            )
+            return _scope_of(row), entity
+
+    def _in_flight(self, connection: Connection, context: VerifiedContext, turn_id: str) -> bool:
+        current = self._clock()
+        now = _timestamp(current)
+        if not _is_current_scope(connection, context.actor, context.scope, now):
+            return False
+        return connection.execute(select(turns.c.turn_id).where(
+            turns.c.turn_id == turn_id, turns.c.conversation_id == context.scope.conversation_id,
+            turns.c.revision == context.scope.revision, turns.c.state == "in_flight",
+            turns.c.created_at > _timestamp(current - ABANDONED_TURN_AFTER),
+        )).scalar_one_or_none() is not None
+
+    @_in_worker
+    def in_flight(self, context: VerifiedContext, turn_id: str) -> bool:
+        with _transaction(self._engine) as connection:
+            return self._in_flight(connection, context, turn_id)
+
+    @_in_worker
+    def reserve_operation(
+        self, context: VerifiedContext, turn_id: str, kind: str, operation_key: str, limit: int,
+    ) -> bool:
+        # BEGIN IMMEDIATE linearizes admission with cancel, revoke, and revision changes.
+        with _transaction(self._engine, write=True) as connection:
+            if not self._in_flight(connection, context, turn_id):
+                return False
+            existing = connection.execute(select(operations.c.operation_key).where(
+                operations.c.turn_id == turn_id, operations.c.kind == kind,
+            )).scalars().all()
+            if operation_key in existing or len(existing) >= limit:
+                return False
+            connection.execute(insert(operations).values(
+                turn_id=turn_id, kind=kind, operation_key=operation_key,
+            ))
+            return True
+
     @_in_worker
     def claim(self, context: VerifiedContext, request: TurnRequest) -> TurnClaim:
         request_status = _request_status(context, request)
@@ -496,10 +593,21 @@ class SQLiteConversationStore(_Store):
                     return TurnClaim(status=ClaimStatus.CONFLICT)
                 turn_id = turn["turn_id"]
                 if turn["state"] == "in_flight":
-                    return TurnClaim(status=ClaimStatus.IN_FLIGHT, turn_id=turn_id)
+                    if turn["created_at"] > _timestamp(current - ABANDONED_TURN_AFTER):
+                        return TurnClaim(status=ClaimStatus.IN_FLIGHT, turn_id=turn_id)
+                    recovered = self._recover_turn(connection, context, turn_id, current)
+                    return TurnClaim(status=ClaimStatus.REPLAY, turn_id=turn_id, response=recovered)
                 result = _public_response(turn["response_json"], current)
                 return TurnClaim(status=ClaimStatus.REPLAY, turn_id=turn_id, response=result)
-            turn_id = uuid4().hex
+            early = connection.execute(select(early_cancellations.c.turn_id).where(
+                early_cancellations.c.session_id == actor.session_id,
+                early_cancellations.c.conversation_id == request.conversation_id,
+                early_cancellations.c.client_turn_id == request.client_turn_id,
+                early_cancellations.c.revision == context.scope.revision,
+                early_cancellations.c.project_id == context.scope.project_id,
+            )).scalar_one_or_none()
+            turn_id = early or uuid4().hex
+            response = _cancelled_response(actor, context.scope, turn_id, current) if early else None
             connection.execute(
                 insert(turns).values(
                     turn_id=turn_id,
@@ -509,7 +617,8 @@ class SQLiteConversationStore(_Store):
                     fingerprint=fingerprint,
                     mode=request.mode.value,
                     created_at=now,
-                    state="in_flight",
+                    state="cancelled" if response else "in_flight",
+                    response_json=response.model_dump_json() if response else None,
                 )
             )
             connection.execute(
@@ -517,7 +626,35 @@ class SQLiteConversationStore(_Store):
                 .where(conversations.c.conversation_id == request.conversation_id)
                 .values(updated_at=now)
             )
-            return TurnClaim(status=ClaimStatus.NEW, turn_id=turn_id)
+            return TurnClaim(
+                status=ClaimStatus.REPLAY if response else ClaimStatus.NEW,
+                turn_id=turn_id, response=response,
+            )
+
+    @staticmethod
+    def _recover_turn(
+        connection: Connection, context: VerifiedContext, turn_id: str, current: datetime,
+    ) -> TurnResponse:
+        # Keep the original identity and reservations. The dead worker's outcomes are unknown.
+        booked = list(connection.execute(
+            select(operations.c.kind).where(operations.c.turn_id == turn_id)
+        ).scalars())
+        message = "Lượt trước đã quá hạn. Bạn có thể gửi một lượt mới."
+        response = TurnResponse(
+            turn_id=turn_id, status=TurnStatus.ERROR, message=message,
+            scope=context.scope, provenance=_provenance(context.actor), trace_id=turn_id,
+            as_of=current, error=SafeError(code=ErrorCode.TIMEOUT, safe_message=message, retryable=False),
+            usage=Usage(
+                model_attempts=booked.count("model"),
+                tool_calls=booked.count("tool"),
+                retrieval_calls=booked.count("retrieval"),
+            ),
+        )
+        connection.execute(
+            update(turns).where(turns.c.turn_id == turn_id)
+            .values(state="final", response_json=response.model_dump_json())
+        )
+        return response
 
     @_in_worker
     def finalize(
@@ -588,33 +725,57 @@ class SQLiteConversationStore(_Store):
             row = _owned_conversation(connection, actor, turn["conversation_id"])
             if row is None or row["revision"] != turn["revision"]:
                 return None
-            if turn["state"] == "final":
-                return CancelResult(turn_id=turn_id, status="already_final")
-            if turn["state"] == "in_flight":
-                message = "Lượt trao đổi đã được hủy."
-                response = TurnResponse(
-                    turn_id=turn_id,
-                    status=TurnStatus.CANCELLED,
-                    message=message,
-                    scope=_scope_of(row),
-                    provenance=_provenance(actor),
-                    usage=Usage(),
-                    trace_id=turn_id,
-                    as_of=current,
-                    error=SafeError(
-                        code=ErrorCode.CANCELLED, safe_message=message, retryable=False
-                    ),
-                )
-                connection.execute(
-                    update(turns)
-                    .where(turns.c.turn_id == turn_id)
-                    .values(state="cancelled_unaccounted", response_json=response.model_dump_json())
-                )
-                connection.execute(
-                    update(conversations)
-                    .where(conversations.c.conversation_id == row["conversation_id"])
-                    .values(updated_at=now)
-                )
+            return self._cancel_row(connection, actor, row, turn, current)
+
+    @staticmethod
+    def _cancel_row(
+        connection: Connection, actor: ActorContext, row: RowMapping, turn: RowMapping,
+        current: datetime,
+    ) -> CancelResult:
+        turn_id = turn["turn_id"]
+        if turn["state"] == "final":
+            return CancelResult(turn_id=turn_id, status="already_final")
+        if turn["state"] == "in_flight":
+            response = _cancelled_response(actor, _scope_of(row), turn_id, current)
+            connection.execute(update(turns).where(turns.c.turn_id == turn_id).values(
+                state="cancelled_unaccounted", response_json=response.model_dump_json(),
+            ))
+            connection.execute(update(conversations).where(
+                conversations.c.conversation_id == row["conversation_id"],
+            ).values(updated_at=_timestamp(current)))
+        return CancelResult(turn_id=turn_id, status="cancelled")
+
+    @_in_worker
+    def cancel_client(self, actor: ActorContext, scope: Scope, client_turn_id: str) -> CancelResult | None:
+        with _transaction(self._engine, write=True) as connection:
+            now = self._clock()
+            if not _have_actor(connection, actor, _timestamp(now)):
+                return None
+            existing = connection.execute(select(conversations).where(
+                conversations.c.conversation_id == scope.conversation_id,
+            )).mappings().one_or_none()
+            if existing is not None:
+                row = _owned_conversation(connection, actor, scope.conversation_id)
+                if row is None or _scope_of(row) != scope:
+                    return None
+                turn = connection.execute(select(turns).where(
+                    turns.c.conversation_id == scope.conversation_id,
+                    turns.c.client_turn_id == client_turn_id,
+                )).mappings().one_or_none()
+                if turn is not None:
+                    if turn["revision"] != scope.revision or turn["state"] == "expired":
+                        return None
+                    return self._cancel_row(connection, actor, row, turn, now)
+            elif scope.revision != 0 or scope.project_id not in actor.permitted_project_ids:
+                return None
+            keys = dict(session_id=actor.session_id, conversation_id=scope.conversation_id,
+                        client_turn_id=client_turn_id, revision=scope.revision)
+            prior = connection.execute(select(early_cancellations.c.turn_id).filter_by(**keys)).scalar_one_or_none()
+            turn_id = prior or uuid4().hex
+            if prior is None:
+                connection.execute(insert(early_cancellations).values(
+                    **keys, project_id=scope.project_id, turn_id=turn_id,
+                ))
             return CancelResult(turn_id=turn_id, status="cancelled")
 
     @_in_worker
@@ -736,6 +897,43 @@ class SQLiteGuideProgressStore(_Store):
         super().__init__(engine, clock=clock)
         self._scope = scope
 
+    @staticmethod
+    def _binding(context: VerifiedContext, course: str, version: str, predicate: str, evidence: GuideEvidence) -> str:
+        fields = (
+            context.actor.model_dump_json(), context.entity.model_dump_json() if context.entity else "",
+            course, version, predicate, evidence.model_dump_json(),
+        )
+        return sha256("\x00".join(fields).encode()).hexdigest()
+
+    @_in_worker
+    def attest(
+        self, context: VerifiedContext, course: str, version: str, predicate: str, evidence: GuideEvidence,
+    ) -> bool:
+        with _transaction(self._engine, write=True) as connection:
+            now = _timestamp(self._clock())
+            if (context.scope != evidence.scope or evidence.entity != context.entity
+                or not _is_current_scope(connection, context.actor, context.scope, now)):
+                return False
+            connection.execute(insert(guide_receipts).values(
+                evidence_id=evidence.evidence_id, session_id=context.actor.session_id,
+                conversation_id=context.scope.conversation_id, observed_at=_timestamp(evidence.observed_at),
+                binding=self._binding(context, course, version, predicate, evidence),
+            ))
+            return True
+
+    def has_receipt(
+        self, context: VerifiedContext, course: str, version: str, predicate: str, evidence: GuideEvidence,
+    ) -> bool:
+        with _transaction(self._engine) as connection:
+            if not _is_current_scope(connection, context.actor, context.scope, _timestamp(self._clock())):
+                return False
+            return connection.execute(select(guide_receipts.c.evidence_id).where(
+                guide_receipts.c.evidence_id == evidence.evidence_id,
+                guide_receipts.c.session_id == context.actor.session_id,
+                guide_receipts.c.conversation_id == context.scope.conversation_id,
+                guide_receipts.c.binding == self._binding(context, course, version, predicate, evidence),
+            )).scalar_one_or_none() is not None
+
     def _key(self, course_id: str, version: str) -> tuple[ColumnElement[bool], ...]:
         return (
             progresses.c.conversation_id == self._scope.conversation_id,
@@ -802,6 +1000,29 @@ class SQLiteGuideProgressStore(_Store):
 
 
 class SQLiteUsageStore(_Store):
+    @_in_worker
+    def aggregate(self, actor: ActorContext) -> UsageReport | None:
+        now = self._clock()
+        start = now - TELEMETRY_RETENTION
+        with _transaction(self._engine) as connection:
+            if not actor.developer or not _have_actor(connection, actor, _timestamp(now)):
+                return None
+            current = _owned_conversations(actor).subquery()
+            rows = connection.execute(select(usage_entries.c.usage_json).join_from(
+                usage_entries, turns, usage_entries.c.turn_id == turns.c.turn_id,
+            ).join(current, (turns.c.conversation_id == current.c.conversation_id) & (
+                turns.c.revision == current.c.revision
+            )).where(
+                turns.c.state != "expired", usage_entries.c.created_at >= _timestamp(start),
+            )).scalars().all()
+        usage = [Usage.model_validate_json(row) for row in rows]
+        nullable = {"input_tokens", "output_tokens", "estimated_vnd", "reported_vnd"}
+        totals: dict[str, int | Decimal | None] = {}
+        for name in AggregateUsage.model_fields:
+            values = [getattr(item, name) for item in usage if name not in nullable or item.model_attempts]
+            totals[name] = None if name in nullable and (not values or None in values) else sum(values)
+        return UsageReport(from_time=start, to_time=now, usage=AggregateUsage.model_validate(totals))
+
     @_in_worker
     def record(self, actor: ActorContext, scope: Scope, turn_id: str, usage: Usage) -> None:
         with _transaction(self._engine, write=True) as connection:
@@ -961,6 +1182,25 @@ def prune_storage(
             delete(progresses).where(
                 (progresses.c.updated_at <= history_cutoff)
                 | progresses.c.conversation_id.in_(retired)
+            )
+        )
+        inactive_or_expired_turns = select(turns.c.turn_id).where(
+            turns.c.conversation_id.in_(retired) | (turns.c.created_at <= history_cutoff)
+        )
+        connection.execute(
+            delete(operations).where(operations.c.turn_id.in_(inactive_or_expired_turns))
+        )
+        connection.execute(
+            delete(early_cancellations).where(
+                early_cancellations.c.session_id.in_(inactive_sessions)
+                | early_cancellations.c.conversation_id.in_(retired)
+            )
+        )
+        connection.execute(
+            delete(guide_receipts).where(
+                (guide_receipts.c.observed_at <= history_cutoff)
+                | guide_receipts.c.session_id.in_(inactive_sessions)
+                | guide_receipts.c.conversation_id.in_(retired)
             )
         )
         connection.execute(delete(turns).where(turns.c.conversation_id.in_(retired)))

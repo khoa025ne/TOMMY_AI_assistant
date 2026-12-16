@@ -8,6 +8,7 @@ from .actions import Action
 from .common import (
     ContextInput,
     Count,
+    EntityRef,
     Fact,
     Identifier,
     Label,
@@ -16,6 +17,7 @@ from .common import (
     SafeError,
     Scope,
     SourceCitation,
+    SourceIdentifier,
     SourceKind,
     Text,
     UTCDateTime,
@@ -79,7 +81,9 @@ class GuideEvidence(WireModel):
     kind: GuideEvidenceKind
     scope: Scope
     observed_at: UTCDateTime
-    source_ids: tuple[Identifier, ...] = Field(min_length=1, max_length=20)
+    source_ids: tuple[SourceIdentifier, ...] = Field(min_length=1, max_length=20)
+    readback: SourceCitation | None = None
+    entity: EntityRef | None = None
 
 
 class GuideCondition(WireModel):
@@ -95,7 +99,7 @@ class GuideStep(WireModel):
     precondition: GuideCondition | None = None
     completion_criterion: GuideCondition
     target_action: Action | None = None
-    source_ids: tuple[Identifier, ...] = Field(min_length=1, max_length=20)
+    source_ids: tuple[SourceIdentifier, ...] = Field(min_length=1, max_length=20)
 
 
 class GuideProgress(WireModel):
@@ -113,6 +117,7 @@ class GuideView(WireModel):
     step: GuideStep | None = None
     progress_revision: Count
     completed_step_ids: tuple[Identifier, ...] = Field(default=(), max_length=200)
+    completed: tuple[GuideEvidence, ...] = Field(default=(), max_length=200)
 
 
 class TurnResponse(WireModel):

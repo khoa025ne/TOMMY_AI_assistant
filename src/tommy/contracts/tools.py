@@ -211,6 +211,7 @@ class ReadRecord(WireModel):
     label: Label
     status_code: Identifier | None = None
     evidence_id: Identifier
+    project_id: Identifier | None = None
 
 
 class ReadPage(WireModel):

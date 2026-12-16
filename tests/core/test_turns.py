@@ -164,7 +164,7 @@ class Ports:
             scope=context.scope,
             provenance=Provenance.DEMO,
             as_of=datetime.now(UTC),
-            evidence_ids=("queue-1",),
+            evidence_ids=(source().source_id,),
             sources=(source(),),
             facts=(
                 Fact(
@@ -173,7 +173,7 @@ class Ports:
                     value=0,
                     unit="count",
                     state="known",
-                    evidence_id="queue-1",
+                    evidence_id=source().source_id,
                 ),
             ),
         )

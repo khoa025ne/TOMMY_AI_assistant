@@ -14,6 +14,7 @@ import yaml
 from pydantic import Field
 from yaml.nodes import MappingNode
 
+from tommy.contracts import CONTRACT_VERSION
 from tommy.contracts.common import (
     Applicability,
     ElementId,
@@ -26,7 +27,6 @@ from tommy.contracts.common import (
 )
 from tommy.contracts.tools import ToolName
 
-CONTRACT_VERSION = "1.0.0"
 MAX_SKILLS = 3
 MAX_INSTRUCTION_BYTES = 600
 MAX_GUIDANCE_BYTES = 360
@@ -153,13 +153,13 @@ class Skill(WireModel):
 
 class _Rules(WireModel):
     version: Literal["1.0.0"]
-    contract_version: Literal["1.0.0"]
+    contract_version: Literal["1.1.0"]
     items: tuple[Rule, ...]
 
 
 class _Skills(WireModel):
     version: Literal["1.0.0"]
-    contract_version: Literal["1.0.0"]
+    contract_version: Literal["1.1.0"]
     items: tuple[Skill, ...]
 
 

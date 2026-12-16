@@ -12,7 +12,7 @@ import numpy as np
 from pydantic import ValidationError
 
 from tommy.contracts.common import SourceCitation, SourceKind
-from tommy.contracts.model import EvidenceChunk, RetrievalQuery
+from tommy.contracts.model import EvidenceChunk, RetrievalQuery, RetrievalResult
 
 from .catalog import SourceSpec
 from .chunking import MAX_CHUNK_CHARS, fold, tokenize
@@ -166,6 +166,7 @@ def _evidence(
                 timestamp=spec.effective_at, applicability=spec.applicability,
             ),
             text=text, score=candidate.score, untrusted=True,
+            scope=query.context.scope, entity=query.context.entity,
         ))
         budget -= len(text)
     return tuple(result)
@@ -193,6 +194,10 @@ class SQLiteRetriever:
 
     async def retrieve(self, query: RetrievalQuery) -> list[EvidenceChunk]:
         return list((await self.search(query)).evidence)
+
+    async def retrieve_result(self, query: RetrievalQuery) -> RetrievalResult:
+        result = await self.search(query)
+        return RetrievalResult(status=result.status, evidence=result.evidence)
 
     async def _vector_ranks(self, text: str, vectors: dict[str, bytes]) -> dict[str, int]:
         if not vectors or self.embedding is None:

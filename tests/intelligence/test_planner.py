@@ -205,8 +205,12 @@ def test_skill_allowlist_withdraws_tool(registry):
 
 
 def test_capability_and_rev_scope_are_required(registry):
-    unverified = PolicyPlanner(registry, Capabilities(verified=False))
-    assert not unverified.plan(context(), "Hôm nay cần làm gì", Mode.ASSISTANT).allowed_tools
+    unverified = PolicyPlanner(
+        registry, Capabilities(verified=False, provenance=Provenance.VERIFIED)
+    )
+    assert not unverified.plan(
+        context(demo=False), "Hôm nay cần làm gì", Mode.ASSISTANT
+    ).allowed_tools
     wrong_provenance = PolicyPlanner(registry, Capabilities(provenance=Provenance.VERIFIED))
     assert not wrong_provenance.plan(context(), "mở timeline", Mode.ASSISTANT).exact_action
     assert not PolicyPlanner(registry).plan(context(), "mở timeline", Mode.ASSISTANT).exact_action
@@ -214,6 +218,14 @@ def test_capability_and_rev_scope_are_required(registry):
         CapabilityId.NAVIGATION
         not in unverified.plan(context(), "Danh sách dự án", Mode.ASSISTANT).allowed_tools
     )
+
+
+def test_explicit_demo_with_unverified_live_capability(registry):
+    demo = PolicyPlanner(registry, Capabilities(verified=False))
+    assert demo.plan(context(), "Hôm nay cần làm gì", Mode.ASSISTANT).allowed_tools == (
+        ToolName.GET_PENDING_TASKS,
+    )
+    assert not demo.plan(context(demo=False), "Hôm nay cần làm gì", Mode.ASSISTANT).allowed_tools
 
 
 def test_routing_handoff_requires_inputs_and_keeps_copy_plain(planner):

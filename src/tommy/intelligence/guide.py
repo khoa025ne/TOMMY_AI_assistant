@@ -223,7 +223,7 @@ class CourseGuide:
             if (
                 lesson is not None
                 and evidence.evidence_id not in seen
-                and evidence.scope.project_id == context.scope.project_id
+                and evidence.scope == context.scope
                 and completed.issuperset(lesson.requires)
                 and self._attested(context, course, lesson, evidence, now)
             ):
@@ -252,6 +252,7 @@ class CourseGuide:
         criterion = lesson.step.completion_criterion
         return (
             evidence.kind is criterion.kind
+            and bool(evidence.source_ids)
             and evidence.observed_at <= now
             and set(lesson.step.source_ids).issuperset(evidence.source_ids)
             and self._check(context, course, criterion, evidence)

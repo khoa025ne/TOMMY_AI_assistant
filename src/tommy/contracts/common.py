@@ -45,6 +45,7 @@ UTCDateTime = Annotated[
 ]
 TrueFlag = Annotated[Literal[True], BeforeValidator(validate_true)]
 Identifier = Annotated[str, Field(strict=True, pattern=r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$")]
+SourceIdentifier = Annotated[str, Field(strict=True, pattern=r"^[A-Za-z0-9][A-Za-z0-9_.:()\-]{0,127}$")]
 Label = Annotated[str, Field(strict=True, min_length=1, max_length=160)]
 Text = Annotated[str, Field(strict=True, min_length=1, max_length=4000)]
 Count = Annotated[int, Field(strict=True, ge=0, le=10**12)]
@@ -205,12 +206,14 @@ class SourceKind(StrEnum):
 
 
 class SourceCitation(WireModel):
-    source_id: Identifier
+    source_id: SourceIdentifier
     version: Label
     locator: Label
     kind: SourceKind
     timestamp: UTCDateTime
     applicability: Applicability
+    project_id: Identifier | None = None
+    entity: EntityRef | None = None
 
 
 class Fact(WireModel):

@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "runtime_ingestion_approved": false,
+  "sources": [
+    {
+      "source_id": "demo.guide.pm",
+      "version": "demo-v1",
+      "locator": "Huớng dẫn PM DEMO",
+      "format": "markdown",
+      "path": "pm-guide.md",
+      "sha256": "5a44f39285c4c37ec560b4531004eae09ea4813e9464e312fd422d749cdcff2e",
+      "classification": "synthetic",
+      "approval": "approved",
+      "roles": [
+        "PM"
+      ],
+      "project_ids": [
+        "demo-project"
+      ],
+      "applicability": "CURRENT",
+      "effective_at": "2026-01-01T00:00:00Z"
+    },
+    {
+      "source_id": "demo.guide.sup",
+      "version": "demo-v2",
+      "locator": "Huớng dẫn SUP DEMO",
+      "format": "markdown",
+      "path": "sup-guide.md",
+      "sha256": "f98239ffc15fec240dfdf2df71acbc4dea8fe326beb351673daf9420c49859a7",
+      "classification": "synthetic",
+      "approval": "approved",
+      "roles": [
+        "SUP"
+      ],
+      "project_ids": [
+        "demo-project"
+      ],
+      "applicability": "CURRENT",
+      "effective_at": "2026-01-01T00:00:00Z"
+    },
+    {
+      "source_id": "demo.policy.coverage",
+      "version": "demo-v1",
+      "locator": "Độ phủ DEMO",
+      "format": "markdown",
+      "path": "coverage.md",
+      "sha256": "317efe8c58039908087050f9942b83f955e178abb329a5ea326310245f898dc0",
+      "classification": "synthetic",
+      "approval": "approved",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "project_ids": [
+        "demo-project"
+      ],
+      "applicability": "CURRENT",
+      "effective_at": "2026-01-01T00:00:00Z"
+    },
+    {
+      "source_id": "demo.policy.proposed",
+      "version": "demo-v1",
+      "locator": "Đề xuất DEMO",
+      "format": "markdown",
+      "path": "proposed.md",
+      "sha256": "5ef60898fef45486df4e066b0032257e81bd7cfe92437bc736292efcb001c548",
+      "classification": "synthetic",
+      "approval": "approved",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "project_ids": [
+        "demo-project"
+      ],
+      "applicability": "PROPOSED",
+      "effective_at": "2026-01-01T00:00:00Z"
+    }
+  ]
+}

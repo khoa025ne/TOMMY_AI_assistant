@@ -7,6 +7,7 @@ from pydantic import TypeAdapter
 
 from tommy.app import create_app
 from tommy.contracts import CONTRACT_VERSION, actions, common, http, model, storage, tools, turns
+from tommy.evaluation.scenarios import scenario_schema
 
 ROOT = Path(__file__).resolve().parents[1] / "contracts"
 
@@ -67,14 +68,15 @@ def main():
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     drift = []
-    for file, obj in artifacts():
-        path = ROOT / file
+    outputs = [(ROOT / file, schema) for file, schema in artifacts()]
+    outputs.append((ROOT.parent / "evaluations/schema.json", scenario_schema()))
+    for path, obj in outputs:
         data = (json.dumps(obj, indent=2, ensure_ascii=False, sort_keys=True) + "\n").encode(
             "utf-8"
         )
         if args.check:
             if not path.is_file() or path.read_bytes() != data:
-                drift.append(file)
+                drift.append(path.relative_to(ROOT.parent).as_posix())
         else:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)

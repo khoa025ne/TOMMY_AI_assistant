@@ -19,6 +19,7 @@ from tommy.contracts.common import (
     Identifier,
     Label,
     Role,
+    SourceIdentifier,
     UTCDateTime,
     WireModel,
 )
@@ -41,7 +42,8 @@ FORMAT_SUFFIXES = {
 }
 DENIED_PARTS = {
     "raw", "credential", "credentials", "secret", "secrets", "private",
-    "log", "logs", "dump", "dumps", "node_modules",
+    "log", "logs", "dump", "dumps", "node_modules", "bin", "obj", "dist", "build",
+    "git", "env", "aws", "ssh", "codex", "agents", "venv", "next",
 }
 DocumentFormat = Literal["markdown", "text", "yaml", "json", "openapi-yaml", "openapi-json"]
 
@@ -55,7 +57,7 @@ def sha256(data: bytes) -> str:
 
 
 class SourceSpec(WireModel):
-    source_id: Identifier
+    source_id: SourceIdentifier
     version: Identifier
     locator: Label
     format: DocumentFormat
@@ -116,6 +118,7 @@ class Catalog:
     demo: bool
     excluded: int
     mixed_versions: tuple[str, ...]
+    runtime_ingestion_approved: bool = False
 
 
 class BoundedSafeLoader(yaml.SafeLoader):
@@ -222,11 +225,33 @@ def _read_bounded(path: Path, limit: int) -> bytes:
     return raw
 
 
+def _denied_part(name: str) -> bool:
+    return name.casefold().lstrip(".").split(".", 1)[0] in DENIED_PARTS
+
+
+def is_safe_local_path(path: Path) -> bool:
+    absolute = path.absolute()
+    if not absolute.is_absolute() or absolute.anchor.startswith(("\\\\", "//")):
+        return False
+    parts = absolute.parts[1:]
+    if any(
+        part in {".", ".."} or _denied_part(part) or ":" in part or part.endswith((" ", "."))
+        for part in parts
+    ):
+        return False
+    current = Path(absolute.anchor)
+    for part in parts:
+        current /= part
+        if current.is_symlink() or current.is_junction() or current.is_reserved():
+            return False
+    return True
+
+
 def _source_path(root: Path, spec: SourceSpec) -> Path:
     parts = spec.path.split("/")
     if any(
         not SAFE_PATH_PART.fullmatch(part) or part.endswith(".")
-        or part.split(".", 1)[0].casefold() in DENIED_PARTS
+        or _denied_part(part)
         for part in parts
     ):
         raise CatalogError("unsafe source path")
@@ -246,10 +271,8 @@ def load_catalog(path: Path, root: Path, expected_sha256: str, *, demo: bool = F
     """expected_sha256 and root must be supplied by the trusted catalog operator."""
     if (
         path.suffix.lower() != ".json"
-        or path.stem.casefold() in DENIED_PARTS
-        or str(path).startswith(("\\\\", "//"))
-        or str(root).startswith(("\\\\", "//"))
-        or path.is_symlink() or path.is_junction()
+        or not is_safe_local_path(path)
+        or not is_safe_local_path(root)
     ):
         raise CatalogError("unsafe catalog path")
     raw = _read_bounded(path, MAX_CATALOG_BYTES)
@@ -261,8 +284,6 @@ def load_catalog(path: Path, root: Path, expected_sha256: str, *, demo: bool = F
     except ValidationError:
         raise CatalogError("invalid catalog metadata") from None
     root = root.resolve()
-    if str(root).startswith(("\\\\", "//")):
-        raise CatalogError("catalog root must be local")
     assets = []
     source_versions: dict[str, set[str]] = {}
     size = 0
@@ -286,4 +307,7 @@ def load_catalog(path: Path, root: Path, expected_sha256: str, *, demo: bool = F
             raise CatalogError("corpus exceeds byte limit")
         assets.append(SourceAsset(spec, content))
     mixed = tuple(source_id for source_id, versions in source_versions.items() if len(versions) > 1)
-    return Catalog(tuple(assets), actual, demo, len(manifest.sources) - len(assets), mixed)
+    return Catalog(
+        tuple(assets), actual, demo, len(manifest.sources) - len(assets), mixed,
+        runtime_ingestion_approved=manifest.runtime_ingestion_approved,
+    )

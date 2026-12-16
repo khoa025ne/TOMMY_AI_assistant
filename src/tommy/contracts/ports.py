@@ -1,5 +1,5 @@
 from collections.abc import AsyncIterator, Sequence
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 from .actions import Action, ActionDecision
 from .common import (
@@ -19,6 +19,7 @@ from .model import (
     ModelResult,
     RequestBudget,
     RetrievalQuery,
+    RetrievalResult,
     SkillPlan,
 )
 from .storage import (
@@ -66,6 +67,18 @@ class RetrievalPort(Protocol):
     async def retrieve(self, query: RetrievalQuery) -> list[EvidenceChunk]: ...
 
 
+@runtime_checkable
+class ScopedRetrievalPort(Protocol):
+    async def retrieve_result(self, query: RetrievalQuery) -> RetrievalResult: ...
+
+
+class OperationStore(Protocol):
+    async def in_flight(self, context: VerifiedContext, turn_id: str) -> bool: ...
+    async def reserve_operation(
+        self, context: VerifiedContext, turn_id: str, kind: str, operation_key: str, limit: int,
+    ) -> bool: ...
+
+
 class IntelligencePort(Protocol):
     def plan(self, verified: VerifiedContext, message: str, mode: Mode) -> SkillPlan: ...
 
@@ -74,6 +87,9 @@ class GuidePort(Protocol):
     def select_step(
         self, context: VerifiedContext, progress: GuideProgress
     ) -> GuideStep | None: ...
+    def completed_step_ids(
+        self, context: VerifiedContext, progress: GuideProgress
+    ) -> tuple[Identifier, ...]: ...
     def apply_evidence(
         self, context: VerifiedContext, progress: GuideProgress, evidence: GuideEvidence
     ) -> GuideProgress: ...

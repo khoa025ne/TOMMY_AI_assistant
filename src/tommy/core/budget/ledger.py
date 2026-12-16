@@ -7,6 +7,7 @@ from decimal import ROUND_CEILING, Decimal, DecimalException, localcontext
 from threading import RLock
 from time import monotonic
 from typing import Literal
+from uuid import uuid4
 
 from pydantic import TypeAdapter
 
@@ -111,6 +112,9 @@ class BudgetLedger:
         amount: Decimal | None,
         turn_total: Decimal,
         limits: BudgetLimits,
+        *,
+        reservation_id: str | None = None,
+        price_version: Identifier | None = None,
     ) -> BudgetDecision:
         with self.lock:
             if amount is None:
@@ -155,6 +159,9 @@ class BudgetLedger:
             self._total[month] = total_month
             return _decision("allowed")
 
+    def settle(self, reservation_id: str, outcome: Usage) -> None:
+        """In-memory bookings keep the outcome in the turn only."""
+
 
 def _decision(reason: Identifier) -> BudgetDecision:
     return BudgetDecision(allowed=reason == "allowed", reason=reason)
@@ -162,6 +169,7 @@ def _decision(reason: Identifier) -> BudgetDecision:
 
 @dataclass
 class _ModelEntry:
+    reservation_id: str
     estimate: Decimal | None
     version: Identifier | None
     outcome: Usage | None = None
@@ -236,10 +244,13 @@ class TurnBudget:
             total = sum((entry.estimate or _ZERO for entry in self._entries), start=_ZERO)
             if estimated_vnd is not None and total + estimated_vnd >= Decimal("1000000000000"):
                 return _decision("turn_vnd"), None
-            decision = self._ledger.book(self._account, estimated_vnd, total, self.limits)
+            entry = _ModelEntry(uuid4().hex, estimated_vnd, version)
+            decision = self._ledger.book(
+                self._account, estimated_vnd, total, self.limits,
+                reservation_id=entry.reservation_id, price_version=version,
+            )
             if not decision.allowed:
                 return decision, None
-            entry = _ModelEntry(estimated_vnd, version)
             self._entries.append(entry)
             return decision, entry
 
@@ -275,8 +286,12 @@ class TurnBudget:
     def fail_pending(self) -> None:
         with self._ledger.lock:
             for entry in self._entries:
-                if entry.outcome is None:
-                    entry.outcome = Usage(model_attempts=1, model_failures=1)
+                self._finish_model(entry, Usage(model_attempts=1, model_failures=1))
+
+    def _finish_model(self, entry: _ModelEntry, outcome: Usage) -> None:
+        if entry.outcome is None:
+            self._ledger.settle(entry.reservation_id, outcome)
+            entry.outcome = outcome
 
     def model_attempt(
         self,
@@ -377,8 +392,8 @@ class ModelAttempt(_PortBudget):
 
     def finish(self, outcome: Usage) -> None:
         with self._budget._ledger.lock:
-            if self._entry is not None and self._entry.outcome is None:
-                self._entry.outcome = outcome
+            if self._entry is not None:
+                self._budget._finish_model(self._entry, outcome)
 
 
 class ToolAttempt(_PortBudget):
@@ -388,6 +403,10 @@ class ToolAttempt(_PortBudget):
         self._semantic_key = semantic_key
         self._admitted = False
         self._claimed = False
+
+    @property
+    def turn_identity(self) -> TurnBudget:
+        return self._budget
 
     async def admit(self) -> bool:
         with self._budget._ledger.lock:

@@ -4,6 +4,8 @@ import argparse
 import asyncio
 import json
 import math
+import os
+import platform
 import sqlite3
 import statistics
 from pathlib import Path
@@ -13,7 +15,7 @@ from time import perf_counter_ns
 from tommy.contracts.common import Role
 from tommy.knowledge.catalog import load_catalog, sha256
 from tommy.knowledge.index import SQLiteKnowledgeIndex
-from tommy.knowledge.local_cli import DEMO_MANIFEST_SHA256, demo_query
+from tommy.knowledge.local_cli import DEMO_MANIFEST_SHA256, demo_query, load_demo_catalog
 from tommy.knowledge.retrieval import SQLiteRetriever
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -100,6 +102,12 @@ async def measure(directory: Path, size: int, samples: int) -> dict:
     ingest_ms = (perf_counter_ns() - started) / 1_000_000
     retriever = SQLiteRetriever(index)
     status = index.status()
+    cold_query = demo_query("ITEM_00000")
+    started = perf_counter_ns()
+    first = await retriever.retrieve(cold_query)
+    cold_ms = (perf_counter_ns() - started) / 1_000_000
+    if not first or "ITEM_00000" not in first[0].text:
+        raise ValueError("unexpected cold exact-code result")
     for number in range(5):
         await retriever.retrieve(demo_query(f"ITEM_{number:05d}"))
     timings = []
@@ -116,12 +124,46 @@ async def measure(directory: Path, size: int, samples: int) -> dict:
         "backend": status.keyword_backend, "samples": samples, "first_hit_correct": correct,
         "ingest_ms": round(ingest_ms, 2), "p50_ms": round(statistics.median(timings), 2),
         "p95_ms": round(sorted(timings)[math.ceil(0.95 * samples) - 1], 2),
+        "cold_ms": round(cold_ms, 2),
+    }
+
+
+async def service_corpus(directory: Path, samples: int) -> dict:
+    index = SQLiteKnowledgeIndex(directory / "service-demo.sqlite")
+    catalog = load_demo_catalog(ROOT)
+    await index.rebuild(catalog)
+    status = index.status(catalog.digest)
+    retriever = SQLiteRetriever(index, expected_catalog_digest=catalog.digest)
+    requests = (
+        ("Hướng dẫn vận hành dự án", Role.PM, "demo.guide.pm"),
+        ("Hướng dẫn vận hành dự án", Role.SUP, "demo.guide.sup"),
+        ("Độ phủ là gì?", Role.PM, "demo.policy.coverage"),
+        ("Do phu", Role.SUP, "demo.policy.coverage"),
+    )
+    timings = []
+    for turn in range(samples + 1):
+        phrase, role, source = requests[turn % len(requests)]
+        query = demo_query(phrase, role=role, project="demo-project")
+        started = perf_counter_ns()
+        evidence = await retriever.retrieve_result(query)
+        timings.append((perf_counter_ns() - started) / 1_000_000)
+        if evidence.status != "found" or not evidence.evidence or evidence.evidence[0].source.source_id != source:
+            raise ValueError("unexpected service corpus result")
+    cold, *warm = timings
+    return {
+        "sources": status.approved_sources, "chunks": status.indexed_chunks,
+        "db_bytes": status.size_bytes, "backend": status.keyword_backend, "samples": samples,
+        "cold_ms": round(cold, 2), "p50_ms": round(statistics.median(warm), 2),
+        "p95_ms": round(sorted(warm)[math.ceil(0.95 * samples) - 1], 2),
     }
 
 
 async def run(directory: Path, samples: int) -> dict:
     return {
         "demo": True, "embedding": "disabled", "sqlite": sqlite3.sqlite_version,
+        "platform": platform.system(), "architecture": platform.machine(),
+        "logical_cpu_count": os.cpu_count(), "concurrency": 1,
+        "service_corpus": await service_corpus(directory, samples),
         "quality": await quality(directory),
         "scaling": [await measure(directory, size, samples) for size in (100, 1000, 10000)],
     }

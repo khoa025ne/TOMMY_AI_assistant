@@ -55,13 +55,15 @@ REQUEST_MARKER = "synthetic-private-input-marker"
 
 
 def migrate(engine: Engine, direction: str) -> None:
-    path = Path(__file__).resolve().parents[2] / "migrations" / "core" / "0001_core.py"
-    spec = spec_from_file_location("test_core_revision", path)
-    assert spec is not None and spec.loader is not None
-    revision = module_from_spec(spec)
-    spec.loader.exec_module(revision)
-    with engine.begin() as connection, Operations.context(MigrationContext.configure(connection)):
-        getattr(revision, direction)()
+    paths = ("0001_core.py", "0002_integration.py")
+    for name in paths if direction == "upgrade" else reversed(paths):
+        path = Path(__file__).resolve().parents[2] / "migrations" / "core" / name
+        spec = spec_from_file_location("test_core_revision", path)
+        assert spec is not None and spec.loader is not None
+        revision = module_from_spec(spec)
+        spec.loader.exec_module(revision)
+        with engine.begin() as connection, Operations.context(MigrationContext.configure(connection)):
+            getattr(revision, direction)()
 
 
 @pytest.fixture
@@ -446,6 +448,37 @@ def test_usage_trace_and_retention_are_scoped_and_minimal(engine: Engine) -> Non
     asyncio.run(exercise())
 
 
+def test_developer_usage_aggregates_beyond_single_turn_limit(engine: Engine) -> None:
+    async def exercise() -> None:
+        owner = actor()
+        other = actor("other-pm", "other-session")
+        sessions = SQLiteSessionStore(engine, clock=lambda: NOW)
+        conversations = SQLiteConversationStore(engine, clock=lambda: NOW)
+        usage_store = SQLiteUsageStore(engine, clock=lambda: NOW)
+        for member, size in ((owner, 4), (other, 1)):
+            assert await sessions.issue(member)
+            verified = context(member, member.session_id)
+            for sequence in range(size):
+                supplied = request(verified, f"turn-{sequence}")
+                claim = await conversations.claim(verified, supplied)
+                assert claim.turn_id
+                assert await conversations.finalize(verified, supplied, response(verified, claim.turn_id))
+                await usage_store.record(member, verified.scope, claim.turn_id, Usage(
+                    model_attempts=1,
+                    input_tokens=4 if sequence else None,
+                    estimated_vnd="1.25",
+                ))
+        report = await usage_store.aggregate(owner)
+        assert report is not None
+        assert report.usage.model_attempts == 4
+        assert report.usage.input_tokens is None and report.usage.reported_vnd is None
+        assert str(report.usage.estimated_vnd) == "5.00"
+        await sessions.revoke(owner.session_id)
+        assert await usage_store.aggregate(owner) is None
+
+    asyncio.run(exercise())
+
+
 def test_migration_up_and_down(engine: Engine) -> None:
     with engine.connect() as connection:
         assert connection.exec_driver_sql("PRAGMA journal_mode").scalar_one() == "wal"
@@ -453,8 +486,11 @@ def test_migration_up_and_down(engine: Engine) -> None:
         assert connection.exec_driver_sql("PRAGMA foreign_keys").scalar_one() == 1
     assert {
         "core_conversations",
+        "core_early_cancellations",
         "core_guide_progress",
+        "core_guide_receipts",
         "core_sessions",
+        "core_operations",
         "core_trace_events",
         "core_turns",
         "core_usage",
@@ -472,6 +508,24 @@ def test_storage_errors_hide_bound_values(engine: Engine) -> None:
             ("fixture-invalid-session", REQUEST_MARKER),
         )
     assert REQUEST_MARKER not in str(error.value)
+
+
+def test_persisted_cancel_fences_next_tool_in_another_worker(engine: Engine) -> None:
+    async def exercise() -> None:
+        owner = actor()
+        verified = context(owner)
+        supplied = request(verified)
+        assert await SQLiteSessionStore(engine).issue(owner)
+        first = SQLiteConversationStore(engine)
+        second = SQLiteConversationStore(engine)
+        claimed = await first.claim(verified, supplied)
+        assert claimed.turn_id is not None
+        assert await first.reserve_operation(verified, claimed.turn_id, "tool", "read-one", 8)
+        assert await second.cancel(owner, claimed.turn_id)
+        assert not await first.reserve_operation(verified, claimed.turn_id, "tool", "read-two", 8)
+        assert not await first.reserve_operation(verified, claimed.turn_id, "model", "retry", 3)
+
+    asyncio.run(exercise())
 
 
 def test_post_and_stream_share_sqlite_claim_and_revision(engine: Engine) -> None:

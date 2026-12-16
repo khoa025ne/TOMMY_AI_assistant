@@ -12,7 +12,7 @@ from .common import (
     UTCDateTime,
     WireModel,
 )
-from .turns import TurnRequest, TurnResponse, Usage
+from .turns import TurnRequest, TurnResponse, Vnd
 
 
 class ConversationSummary(WireModel):
@@ -106,7 +106,24 @@ class EvalReport(WireModel):
     evaluation_type: Literal["offline_contract", "live_model", "live_integration"]
 
 
+class AggregateUsage(WireModel):
+    model_attempts: Count = 0
+    model_successes: Count = 0
+    model_failures: Count = 0
+    embedding_calls: Count = 0
+    roadguard_calls: Count = 0
+    routing_calls: Count = 0
+    retrieval_calls: Count = 0
+    tool_calls: Count = 0
+    cache_hits: Count = 0
+    input_tokens: Count | None = None
+    output_tokens: Count | None = None
+    estimated_vnd: Vnd | None = None
+    reported_vnd: Vnd | None = None
+    latency_ms: Count = 0
+
+
 class UsageReport(WireModel):
     from_time: UTCDateTime
     to_time: UTCDateTime
-    usage: Usage
+    usage: AggregateUsage

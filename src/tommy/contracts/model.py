@@ -6,12 +6,15 @@ from pydantic import Field
 from .common import (
     Applicability,
     Count,
+    EntityRef,
     FiniteNumber,
     Identifier,
     Label,
+    Provenance,
     SafeError,
     Scope,
     SourceCitation,
+    SourceIdentifier,
     Text,
     TrueFlag,
     VerifiedContext,
@@ -56,15 +59,23 @@ class EvidenceChunk(WireModel):
     text: Text
     score: FiniteNumber
     untrusted: TrueFlag = True
+    scope: Scope | None = None
+    entity: EntityRef | None = None
 
 
 class RetrievalQuery(WireModel):
     text: Text
     context: VerifiedContext
     versions: tuple[Identifier, ...] = Field(default=(), max_length=30)
+    source_ids: tuple[SourceIdentifier, ...] = Field(default=(), max_length=30)
     applicability: Literal[Applicability.CURRENT, Applicability.PROPOSED] = Applicability.CURRENT
     limit: Annotated[int, Field(strict=True, ge=1, le=20)] = 5
     max_evidence_chars: Annotated[int, Field(strict=True, ge=1, le=20000)] = 6000
+
+
+class RetrievalResult(WireModel):
+    status: Literal["found", "no_evidence", "conflict", "unavailable"]
+    evidence: tuple[EvidenceChunk, ...] = Field(default=(), max_length=20)
 
 
 class ModelMessage(WireModel):
@@ -74,6 +85,7 @@ class ModelMessage(WireModel):
 
 class ModelRequest(WireModel):
     scope: Scope
+    provenance: Provenance | None = None
     policy_version: Identifier
     policy_instructions: Text
     skill_instructions: tuple[Text, ...] = Field(default=(), max_length=6)
@@ -118,7 +130,7 @@ class SkillPlan(WireModel):
     skill_ids: tuple[Identifier, ...] = Field(max_length=6)
     instructions: tuple[Text, ...] = Field(max_length=6)
     needs_retrieval: bool = Field(strict=True)
-    source_ids: tuple[Identifier, ...] = Field(default=(), max_length=20)
+    source_ids: tuple[SourceIdentifier, ...] = Field(default=(), max_length=20)
     allowed_tools: tuple[ToolName, ...] = Field(default=(), max_length=12)
     guide_course_id: Identifier | None = None
     exact_action: Identifier | None = None

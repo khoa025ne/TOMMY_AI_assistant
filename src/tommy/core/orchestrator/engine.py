@@ -1,6 +1,6 @@
 import asyncio
 import unicodedata
-from collections.abc import AsyncIterator, Callable, Mapping
+from collections.abc import AsyncGenerator, Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from time import monotonic
@@ -9,7 +9,15 @@ from uuid import uuid4
 
 from pydantic import TypeAdapter, ValidationError
 
-from tommy.contracts.actions import Action, NavigateAction, NavigateData
+from tommy.contracts.actions import (
+    Action,
+    CopyContentAction,
+    CopyContentData,
+    NavigateAction,
+    NavigateData,
+    PrefillFormAction,
+    PrefillFormData,
+)
 from tommy.contracts.common import (
     ActorContext,
     Applicability,
@@ -44,15 +52,20 @@ from tommy.contracts.ports import (
     IntelligencePort,
     ModelPort,
     NavigationPort,
+    OperationStore,
     RetrievalPort,
+    ScopedRetrievalPort,
     ToolPort,
     UsageStore,
 )
 from tommy.contracts.storage import CancelResult, ClaimStatus, TraceEvent, TraceEventKind, TurnClaim
 from tommy.contracts.tools import (
     CapabilityId,
+    HandoffCall,
     OperationStatus,
+    ReportCall,
     RoadGuardRead,
+    TaskDraftCall,
     ToolCall,
     ToolName,
     ToolResult,
@@ -73,6 +86,8 @@ from tommy.contracts.turns import (
 )
 from tommy.core.budget.ledger import BudgetLedger, PriceTable, TurnBudget
 from tommy.core.telemetry.trace import TraceStatus, make_event
+from tommy.tools.drafts import local_draft
+from tommy.tools.executor import report_operation
 
 from .grounding import (
     fact_order,
@@ -98,6 +113,11 @@ _COMMANDS = {
     f"{prefix} {label}": (label, screen)
     for label, screen in _SCREENS.items()
     for prefix in ("mở", "đi đến")
+}
+_REFUSALS = {
+    "deny_untrusted_instruction": "Em chỉ sử dụng quyền và phạm vi đã xác minh của phiên này.",
+    "deny_mutation": "Em có thể giải thích, đọc hoặc soạn nháp trong phạm vi phiên.",
+    "live_data_unavailable": "Phiên DEMO chỉ có dữ liệu tổng hợp và điều hướng cục bộ.",
 }
 _READ_CALL = TypeAdapter(cast("type[RoadGuardRead]", RoadGuardRead))
 _READ_TOOLS = frozenset(
@@ -165,6 +185,7 @@ class _Turn:
     events: list[TraceEvent] = field(default_factory=list)
     stopped: asyncio.Event = field(default_factory=asyncio.Event)
     cancellation: TurnResponse | None = None
+    retrieval_failure: str | None = None
 
     @property
     def provenance(self) -> Provenance:
@@ -219,6 +240,8 @@ class CoreOrchestrator:
         guide: GuidePort | None = None,
         guide_progress: Callable[[Scope], GuideProgressStore] | None = None,
         guide_versions: Mapping[Identifier, Identifier] | None = None,
+        operations: OperationStore | None = None,
+        deterministic_calls: Callable[[VerifiedContext, SkillPlan, str], tuple[ToolCall, ...]] | None = None,
     ) -> None:
         self._context = context
         self._intelligence = intelligence
@@ -235,12 +258,14 @@ class CoreOrchestrator:
         self._guide = guide
         self._guide_progress = guide_progress
         self._guide_versions = dict(guide_versions or {})
+        self._operations = operations
+        self._deterministic_calls = deterministic_calls
         self._active: dict[Identifier, _Turn] = {}
 
     async def run(self, request: TurnRequest, actor: ActorContext) -> TurnResponse:
         return await self._execute(request, actor, lambda event: None)
 
-    async def stream(self, request: TurnRequest, actor: ActorContext) -> AsyncIterator[StreamEvent]:
+    async def stream(self, request: TurnRequest, actor: ActorContext) -> AsyncGenerator[StreamEvent, None]:
         queue: asyncio.Queue[StreamEvent | None] = asyncio.Queue()
 
         async def produce() -> None:
@@ -301,6 +326,8 @@ class CoreOrchestrator:
             raise _TurnFailure(ErrorCode.FORBIDDEN)
         try:
             verified = await self._context.verify(request, actor)
+        except LookupError:
+            raise _TurnFailure(ErrorCode.NOT_FOUND) from None
         except (PermissionError, ValidationError):
             raise _TurnFailure(ErrorCode.FORBIDDEN) from None
         if (
@@ -340,6 +367,10 @@ class CoreOrchestrator:
         if turn.budget.remaining_seconds <= 0:
             raise _TurnFailure(ErrorCode.TIMEOUT)
         await self._verify_unchanged(turn)
+        if self._operations is not None and not await self._operations.in_flight(
+            turn.context, turn.turn_id,
+        ):
+            raise _TurnFailure(ErrorCode.CANCELLED)
         if turn.budget.cancelled:
             raise _TurnFailure(ErrorCode.CANCELLED)
         if turn.budget.remaining_seconds <= 0:
@@ -355,6 +386,14 @@ class CoreOrchestrator:
             previous.filter,
         ):
             raise _TurnFailure(ErrorCode.STALE_CONTEXT)
+
+    async def _reserve_operation(self, turn: _Turn, kind: str, key: str, limit: int) -> bool:
+        if self._operations is None:
+            return True
+        if await self._operations.reserve_operation(turn.context, turn.turn_id, kind, key, limit):
+            return True
+        await self._current(turn)
+        return False
 
     async def _execute(
         self, request: TurnRequest, actor: ActorContext, emit: _Emit
@@ -641,10 +680,19 @@ class CoreOrchestrator:
             return await self._navigate(turn, *exact)
         plan = self._intelligence.plan(turn.context, message, turn.request.mode)
         turn.trace(TraceEventKind.ROUTER, "ok", started)
+        refusal = _REFUSALS.get(plan.intent_candidates[0]) if plan.intent_candidates else None
+        if refusal is not None:
+            return _Output(TurnStatus.UNSUPPORTED, refusal)
         if plan.clarification is not None:
-            return _Output(TurnStatus.CLARIFICATION, "Bạn có thể nói rõ nội dung cần Tommy hỗ trợ?")
+            return _Output(TurnStatus.CLARIFICATION, plan.clarification)
+        if plan.exact_action and plan.exact_action.startswith("navigate:"):
+            screen = ScreenId(plan.exact_action.removeprefix("navigate:"))
+            label = next((label for label, item in _SCREENS.items() if item == screen), "màn hình")
+            return await self._navigate(turn, label, screen)
         if not turn.context.actor.demo:
             return _Output(TurnStatus.PARTIAL, "Chưa có xử lý model được xác minh cho phiên này.")
+        if self._deterministic_calls is not None:
+            return await self._deterministic(turn, plan)
         tools = tuple(
             dict.fromkeys(
                 name
@@ -678,6 +726,36 @@ class CoreOrchestrator:
                 )
             return _Output(output.status, output.message, sources, guide=guide)
         return output
+
+    async def _deterministic(self, turn: _Turn, plan: SkillPlan) -> _Output:
+        if self._deterministic_calls is None:
+            raise _TurnFailure(ErrorCode.INTERNAL)
+        if plan.needs_retrieval:
+            evidence = await self._retrieve(turn, plan)
+            if not evidence:
+                messages = {
+                    "conflict": "Các nguồn được phép truy xuất mâu thuẫn. Chưa thể kết luận.",
+                    "unavailable": "Chỉ mục nguồn hiện không khả dụng.",
+                }
+                return _Output(TurnStatus.PARTIAL, messages.get(
+                    turn.retrieval_failure or "", "Chưa có chứng cứ đủ căn cứ để trả lời."
+                ))
+            sources = sources_for(chunk.source for chunk in evidence)
+            if turn.request.mode == Mode.GUIDE:
+                guide = await self._guide_view(turn, plan, evidence)
+                if guide is None:
+                    return _Output(TurnStatus.PARTIAL, "Chưa xác minh được khóa hướng dẫn.", sources)
+                message = guide.step.instruction if guide.step else "Đã xem tiến độ khóa hướng dẫn."
+                return _Output(TurnStatus.OK, message, sources, guide=guide)
+            message = evidence[0].text
+            if sources[0].applicability == Applicability.PROPOSED:
+                message = f"PROPOSED · {message}"
+            return _Output(TurnStatus.OK, message, sources)
+        if turn.request.mode == Mode.ASSISTANT:
+            calls = self._deterministic_calls(turn.context, plan, turn.request.message)
+            if calls and (await turn.budget.reserve_round()).allowed:
+                return await self._read_results(turn, plan, calls, synthesize=False)
+        return _Output(TurnStatus.UNSUPPORTED, "Chưa có dữ liệu phù hợp để trả lời.")
 
     async def _guide_view(
         self,
@@ -725,12 +803,15 @@ class CoreOrchestrator:
                 or not set(action.evidence_ids) <= set(step.source_ids)
             ):
                 step = step.model_copy(update={"target_action": None})
+        completed_ids = self._guide.completed_step_ids(turn.context, progress) if progress.completed else ()
+        completed = tuple(entry for entry in progress.completed if entry.step_id in completed_ids)
         return GuideView(
             course_id=course,
             version=version,
             step=step,
             progress_revision=progress.revision,
-            completed_step_ids=tuple(dict.fromkeys(entry.step_id for entry in progress.completed)),
+            completed_step_ids=completed_ids,
+            completed=completed,
         )
 
     def _available(self, turn: _Turn, name: CapabilityId | ToolName) -> bool:
@@ -795,23 +876,45 @@ class CoreOrchestrator:
         await self._current(turn)
         if not self._available(turn, CapabilityId.RETRIEVAL):
             return ()
+        if not await self._reserve_operation(turn, "retrieval", "search", 1):
+            return ()
         started = monotonic()
         turn.progress("retrieval")
         turn.budget.count_retrieval()
         try:
-            chunks = await self._retrieval.retrieve(
-                RetrievalQuery(
-                    text=turn.request.message,
-                    context=turn.context,
-                    limit=5,
-                    max_evidence_chars=6000,
-                )
+            applicability: Literal[Applicability.CURRENT, Applicability.PROPOSED] = (
+                Applicability.PROPOSED if "proposed-policy" in plan.intent_candidates
+                else Applicability.CURRENT
             )
+            query = RetrievalQuery(
+                text="Hướng dẫn vận hành dự án" if plan.guide_course_id and self._deterministic_calls
+                else turn.request.message,
+                context=turn.context, limit=5, max_evidence_chars=6000,
+                source_ids=plan.source_ids, applicability=applicability,
+            )
+            if isinstance(self._retrieval, ScopedRetrievalPort):
+                result = await self._retrieval.retrieve_result(query)
+                if result.status != "found":
+                    turn.retrieval_failure = result.status
+                    turn.trace(TraceEventKind.RETRIEVAL, "partial", started, reason="missing_evidence")
+                    return ()
+                chunks = [chunk for chunk in result.evidence if (
+                    chunk.scope == turn.context.scope and chunk.entity == turn.context.entity
+                )]
+            else:
+                chunks = await self._retrieval.retrieve(query)
+            validated = (EvidenceChunk.model_validate(chunk.model_dump()) for chunk in chunks[:20])
             approved = select_evidence(
-                (EvidenceChunk.model_validate(chunk.model_dump()) for chunk in chunks[:20]),
+                (chunk for chunk in validated if (
+                    chunk.scope in (None, turn.context.scope)
+                    and chunk.entity in (None, turn.context.entity)
+                    and chunk.source.project_id in (None, turn.context.scope.project_id)
+                    and chunk.source.entity in (None, turn.context.entity)
+                )),
                 plan.source_ids,
                 turn.provenance,
                 datetime.now(UTC),
+                applicability=applicability,
             )
         except Exception:
             turn.trace(TraceEventKind.RETRIEVAL, "error", started, reason="invalid_result")
@@ -847,6 +950,7 @@ class CoreOrchestrator:
             return None
         request = ModelRequest(
             scope=turn.context.scope,
+            provenance=turn.provenance,
             policy_version=plan.policy_version,
             policy_instructions=f"{_RULES} {instruction}",
             skill_instructions=tuple(item for item in plan.instructions if not sensitive(item)),
@@ -873,6 +977,10 @@ class CoreOrchestrator:
             turn.budget.limits.max_output_tokens,
         )
         budget = turn.budget.model_attempt(estimate, version)
+        if not await self._reserve_operation(
+            turn, "model", uuid4().hex, turn.budget.limits.max_model_attempts,
+        ):
+            return None
         turn.progress("model")
         try:
             result = await self._model.complete(request, budget)
@@ -979,6 +1087,11 @@ class CoreOrchestrator:
             return _Output(
                 TurnStatus.PARTIAL, "Yêu cầu đọc chưa qua kiểm tra phạm vi hoặc định dạng."
             )
+        return await self._read_results(turn, plan, calls, synthesize=True)
+
+    async def _read_results(
+        self, turn: _Turn, plan: SkillPlan, calls: tuple[ToolCall, ...], *, synthesize: bool,
+    ) -> _Output:
         tasks = [asyncio.create_task(self._read_one(turn, call)) for call in calls]
         try:
             results = await asyncio.gather(*tasks)
@@ -989,7 +1102,31 @@ class CoreOrchestrator:
                     task.add_done_callback(_discard_result)
         accepted = [result for result in results if result is not None]
         sources = sources_for(source for result in accepted for source in result.sources)
+        actions: list[Action] = []
+        for call, result in zip(calls, results, strict=True):
+            if result is None or result.draft_text is None:
+                continue
+            grant = {
+                "action_id": uuid4().hex, "scope": turn.context.scope, "provenance": turn.provenance,
+                "expires_at": datetime.now(UTC) + timedelta(minutes=1), "evidence_ids": result.evidence_ids,
+            }
+            if isinstance(call, TaskDraftCall):
+                action: Action = PrefillFormAction.model_validate({
+                    **grant, "type": "PREFILL_FORM", "label": "Xem bản nháp",
+                    "data": PrefillFormData(screen_id=ScreenId.FIELD_TASKS, draft_only=True,
+                                            draft_title=call.arguments.title, draft_notes=result.draft_text),
+                })
+            else:
+                action = CopyContentAction.model_validate({
+                    **grant, "type": "COPY_CONTENT", "label": "Sao chép bản bàn giao",
+                    "data": CopyContentData(content=result.draft_text),
+                })
+            if self._action_allowed(action, turn.context):
+                actions.append(action)
         facts = _facts(accepted)
+        if actions:
+            return _Output(TurnStatus.PARTIAL, "Đã soạn bản nháp để bạn kiểm tra.", sources,
+                           facts, tuple(actions))
         if not facts:
             return _Output(TurnStatus.PARTIAL, "Chưa có số liệu đủ căn cứ.", sources)
         partial = (
@@ -1004,7 +1141,7 @@ class CoreOrchestrator:
             )
             or any(fact.state != "known" for fact in facts)
         )
-        if len(accepted) > 1:
+        if len(accepted) > 1 and synthesize:
             selection = await self._synthesize(turn, plan, facts)
             if selection is None:
                 partial = True
@@ -1050,12 +1187,14 @@ class CoreOrchestrator:
                 seen.add(key)
         return tuple(calls)
 
-    async def _read_one(self, turn: _Turn, call: RoadGuardRead) -> ToolResult | None:
+    async def _read_one(self, turn: _Turn, call: ToolCall) -> ToolResult | None:
         await self._current(turn)
         if not self._available(turn, ToolName(call.name)):
             return None
         started = monotonic()
         ticket = turn.budget.tool_attempt(call.call_id, _tool_key(call))
+        if not await self._reserve_operation(turn, "tool", call.call_id, turn.budget.limits.max_tool_calls):
+            return None
         if not await ticket.admit():
             turn.trace(TraceEventKind.BUDGET, "denied", started, reason="tool_limit")
             return None
@@ -1067,15 +1206,26 @@ class CoreOrchestrator:
             turn.trace(TraceEventKind.TOOL, "error", started, reason="invalid_result")
             return None
         await self._current(turn)
+        if isinstance(call, (HandoffCall, TaskDraftCall)):
+            if turn.provenance == Provenance.DEMO and result == local_draft(call, turn.context, result.as_of):
+                return result
+            return None
+        read_call: ToolCall = call
+        projected = result
+        if isinstance(call, ReportCall):
+            if result.call_id != call.call_id or result.name != call.name:
+                return None
+            read_call = report_operation(call)
+            projected = result.model_copy(update={"name": read_call.name})
         if (
             result.scope != turn.context.scope
             or not safe_tool_result(
-                result,
-                call,
+                projected,
+                read_call,
                 provenance=turn.provenance,
                 now=datetime.now(UTC),
             )
-            or not _page_in_scope(result, call, turn.context)
+            or not _page_in_scope(projected, read_call, turn.context)
         ):
             turn.trace(TraceEventKind.TOOL, "denied", started, reason="invalid_result")
             return None
@@ -1120,7 +1270,7 @@ class CoreOrchestrator:
         return None
 
 
-def _tool_key(call: RoadGuardRead) -> str:
+def _tool_key(call: ToolCall) -> str:
     return f"{call.name}:{call.arguments.model_dump_json()}"
 
 
@@ -1145,7 +1295,7 @@ def _entity_allowed(call: RoadGuardRead, context: VerifiedContext) -> bool:
     return True
 
 
-def _page_in_scope(result: ToolResult, call: RoadGuardRead, context: VerifiedContext) -> bool:
+def _page_in_scope(result: ToolResult, call: ToolCall, context: VerifiedContext) -> bool:
     if result.page is None:
         return True
     project = context.scope.project_id

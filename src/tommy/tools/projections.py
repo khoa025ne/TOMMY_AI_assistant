@@ -310,6 +310,8 @@ def project_page(
                 kind=SourceKind.FIXTURE,
                 timestamp=page.as_of,
                 applicability=Applicability.UNKNOWN,
+                project_id=page.project_id,
+                entity=explicit_entity(operation),
             ),
         ),
         facts=tuple(facts),
@@ -320,6 +322,7 @@ def project_page(
                     label=_LABELS[row.entity.entity_type],
                     status_code=row.state if row.state in DEMO_STATES and not stale else None,
                     evidence_id=evidence_id,
+                    project_id=row.project_id,
                 )
                 for row in page.rows
             ),
