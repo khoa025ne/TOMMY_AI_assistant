@@ -1,0 +1,236 @@
+{
+  "$defs": {
+    "ActorContext": {
+      "additionalProperties": false,
+      "properties": {
+        "actor_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Actor Id",
+          "type": "string"
+        },
+        "demo": {
+          "title": "Demo",
+          "type": "boolean"
+        },
+        "developer": {
+          "default": false,
+          "title": "Developer",
+          "type": "boolean"
+        },
+        "display_name": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Display Name",
+          "type": "string"
+        },
+        "permitted_project_ids": {
+          "items": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "type": "string"
+          },
+          "maxItems": 1000,
+          "title": "Permitted Project Ids",
+          "type": "array"
+        },
+        "role": {
+          "$ref": "#/$defs/Role"
+        },
+        "session_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Session Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "actor_id",
+        "display_name",
+        "role",
+        "permitted_project_ids",
+        "session_id",
+        "demo"
+      ],
+      "title": "ActorContext",
+      "type": "object"
+    },
+    "EntityRef": {
+      "additionalProperties": false,
+      "properties": {
+        "entity_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "entity_type": {
+          "$ref": "#/$defs/EntityType"
+        }
+      },
+      "required": [
+        "entity_type",
+        "entity_id"
+      ],
+      "title": "EntityRef",
+      "type": "object"
+    },
+    "EntityType": {
+      "enum": [
+        "project",
+        "incident",
+        "defect",
+        "survey",
+        "repair_package",
+        "field_task"
+      ],
+      "title": "EntityType",
+      "type": "string"
+    },
+    "FilterSelection": {
+      "additionalProperties": false,
+      "properties": {
+        "assigned_to_me": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Assigned To Me"
+        },
+        "status_code": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Status Code"
+        }
+      },
+      "title": "FilterSelection",
+      "type": "object"
+    },
+    "Role": {
+      "enum": [
+        "PM",
+        "SUP"
+      ],
+      "title": "Role",
+      "type": "string"
+    },
+    "Scope": {
+      "additionalProperties": false,
+      "properties": {
+        "conversation_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Conversation Id",
+          "type": "string"
+        },
+        "project_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Project Id"
+        },
+        "revision": {
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "title": "Revision",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "conversation_id",
+        "revision"
+      ],
+      "title": "Scope",
+      "type": "object"
+    },
+    "ScreenId": {
+      "enum": [
+        "overview",
+        "projects",
+        "timeline",
+        "alignment",
+        "incidents",
+        "ai_review",
+        "surveys",
+        "fast_track",
+        "repair_proposals",
+        "field_tasks",
+        "acceptance",
+        "map",
+        "reports"
+      ],
+      "title": "ScreenId",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "actor": {
+      "$ref": "#/$defs/ActorContext"
+    },
+    "entity": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/EntityRef"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "filter": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FilterSelection"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "scope": {
+      "$ref": "#/$defs/Scope"
+    },
+    "screen_id": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ScreenId"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "verified_at": {
+      "format": "date-time",
+      "title": "Verified At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "actor",
+    "scope",
+    "verified_at"
+  ],
+  "title": "VerifiedContext",
+  "type": "object"
+}

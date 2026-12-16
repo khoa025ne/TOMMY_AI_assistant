@@ -1,0 +1,820 @@
+{
+  "version": "1.0.0",
+  "runtime_ingestion_approved": false,
+  "prompt_pack_sha256": "2ebc27e650c33b3e34902c3170a4490e479e02fe592d52c41a0c74d9b67d6898",
+  "missing": [
+    {
+      "source_id": "roadguard-be-checkout",
+      "status": "MISSING_SOURCE",
+      "gate": "roadguard_live_unavailable"
+    }
+  ],
+  "sources": [
+    {
+      "source_id": "mobile-source.agents.md",
+      "kind": "static_reference",
+      "locator": "F:\\Fake_admin\\Downloads\\mobile\\FE_Drone_Mobile\\AGENTS.md",
+      "sha256": "45d23305549da41110338d7e70beb66de532e93438814249dc6528a5d37172b5",
+      "version": "khoa-working-tree",
+      "status": "CURRENT",
+      "roles": [
+        "OP",
+        "Crew",
+        "Reporter"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": "a0f6afed5b404a7ef92220be3d440c35355c0b29"
+    },
+    {
+      "source_id": "mobile-source.app.(crew).sync.tsx",
+      "kind": "static_reference",
+      "locator": "F:\\Fake_admin\\Downloads\\mobile\\FE_Drone_Mobile\\app\\(crew)\\sync.tsx",
+      "sha256": "58a57d035f625bb71c75b411cd1c2e464a83e3f4696c9956528636c4c4d46cc9",
+      "version": "khoa-working-tree",
+      "status": "CURRENT",
+      "roles": [
+        "OP",
+        "Crew",
+        "Reporter"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": "a0f6afed5b404a7ef92220be3d440c35355c0b29"
+    },
+    {
+      "source_id": "mobile-source.app.(crew).tasks.tsx",
+      "kind": "static_reference",
+      "locator": "F:\\Fake_admin\\Downloads\\mobile\\FE_Drone_Mobile\\app\\(crew)\\tasks.tsx",
+      "sha256": "ba9cc1ae15bfc604d09166cc0aa3996c996b817ebb9b2b24fdeb4bb4f19062ed",
+      "version": "khoa-working-tree",
+      "status": "CURRENT",
+      "roles": [
+        "OP",
+        "Crew",
+        "Reporter"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": "a0f6afed5b404a7ef92220be3d440c35355c0b29"
+    },
+    {
+      "source_id": "mobile-source.app.(drone).requests.tsx",
+      "kind": "static_reference",
+      "locator": "F:\\Fake_admin\\Downloads\\mobile\\FE_Drone_Mobile\\app\\(drone)\\requests.tsx",
+      "sha256": "82cab9b96be5200d622d2d396042e71b43304d6aa115ce90a51187e3f5eb2c24",
+      "version": "khoa-working-tree",
+      "status": "CURRENT",
+      "roles": [
+        "OP",
+        "Crew",
+        "Reporter"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": "a0f6afed5b404a7ef92220be3d440c35355c0b29"
+    },
+    {
+      "source_id": "mobile-source.app.(drone).upload.tsx",
+      "kind": "static_reference",
+      "locator": "F:\\Fake_admin\\Downloads\\mobile\\FE_Drone_Mobile\\app\\(drone)\\upload.tsx",
+      "sha256": "7d71e7ef5eb84c7e62bd6e2040b799653190bac2ede37dba8c26c4d079fc43b0",
+      "version": "khoa-working-tree",
+      "status": "CURRENT",
+      "roles": [
+        "OP",
+        "Crew",
+        "Reporter"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": "a0f6afed5b404a7ef92220be3d440c35355c0b29"
+    },
+    {
+      "source_id": "mobile-source.app.(reporter).track.tsx",
+      "kind": "static_reference",
+      "locator": "F:\\Fake_admin\\Downloads\\mobile\\FE_Drone_Mobile\\app\\(reporter)\\track.tsx",
+      "sha256": "822769ec27dce903bf737959d7d80b148c54c89a3334535a8835ea1cfa8ef98f",
+      "version": "khoa-working-tree",
+      "status": "CURRENT",
+      "roles": [
+        "OP",
+        "Crew",
+        "Reporter"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": "a0f6afed5b404a7ef92220be3d440c35355c0b29"
+    },
+    {
+      "source_id": "mobile-source.app._layout.tsx",
+      "kind": "static_reference",
+      "locator": "F:\\Fake_admin\\Downloads\\mobile\\FE_Drone_Mobile\\app\\_layout.tsx",
+      "sha256": "17db5cd6b1b2dd2aa764254d60acd4988d6066a85a38434381e5b3ad6fa96002",
+      "version": "khoa-working-tree",
+      "status": "CURRENT",
+      "roles": [
+        "OP",
+        "Crew",
+        "Reporter"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": "a0f6afed5b404a7ef92220be3d440c35355c0b29"
+    },
+    {
+      "source_id": "mobile-source.readme.md",
+      "kind": "static_reference",
+      "locator": "F:\\Fake_admin\\Downloads\\mobile\\FE_Drone_Mobile\\README.md",
+      "sha256": "eea77c752b3e121d44e976a3bbeb8ae56455cee00e1df4279e7e1a6b10a1f022",
+      "version": "khoa-working-tree",
+      "status": "CURRENT",
+      "roles": [
+        "OP",
+        "Crew",
+        "Reporter"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": "a0f6afed5b404a7ef92220be3d440c35355c0b29"
+    },
+    {
+      "source_id": "mobile-source.src.api.client.ts",
+      "kind": "static_reference",
+      "locator": "F:\\Fake_admin\\Downloads\\mobile\\FE_Drone_Mobile\\src\\api\\client.ts",
+      "sha256": "c5880a454d4b81a3d24c348a09ca3d4b17d7abfb219e75450844ab94405067df",
+      "version": "khoa-working-tree",
+      "status": "CURRENT",
+      "roles": [
+        "OP",
+        "Crew",
+        "Reporter"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": "a0f6afed5b404a7ef92220be3d440c35355c0b29"
+    },
+    {
+      "source_id": "rc41-mobile.mobile.codex-start.md",
+      "kind": "static_reference",
+      "locator": "C:\\Users\\ADMIN\\Downloads\\RoadGuard-RC4.1-FULL\\MOBILE\\CODEX-START.md",
+      "sha256": "e2518e05cd6d3a75c743156ea8169fb8d7d5c5124b9a73a00c76a7388c9fb7e3",
+      "version": "RC4.1-PROPOSED",
+      "status": "PROPOSED",
+      "roles": [
+        "OP",
+        "Crew",
+        "Reporter"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": null
+    },
+    {
+      "source_id": "rc41-mobile.mobile.openapi.yaml",
+      "kind": "static_reference",
+      "locator": "C:\\Users\\ADMIN\\Downloads\\RoadGuard-RC4.1-FULL\\MOBILE\\openapi.yaml",
+      "sha256": "3af1c5496c0cc75a646a71dd7b468c46129c7e87cfc6e83e48534443c1857773",
+      "version": "RC4.1-PROPOSED",
+      "status": "PROPOSED",
+      "roles": [
+        "OP",
+        "Crew",
+        "Reporter"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": null,
+      "path_count": 33
+    },
+    {
+      "source_id": "rc41-mobile.mobile.test-cases.json",
+      "kind": "static_reference",
+      "locator": "C:\\Users\\ADMIN\\Downloads\\RoadGuard-RC4.1-FULL\\MOBILE\\test-cases.json",
+      "sha256": "17534c641b98e114be0995bd25b1882bc98dd9fa7d8772157758be37b635516f",
+      "version": "RC4.1-PROPOSED",
+      "status": "PROPOSED",
+      "roles": [
+        "OP",
+        "Crew",
+        "Reporter"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": null,
+      "scenario_count": 40
+    },
+    {
+      "source_id": "rc41-mobile.mobile.ui-flow.yaml",
+      "kind": "static_reference",
+      "locator": "C:\\Users\\ADMIN\\Downloads\\RoadGuard-RC4.1-FULL\\MOBILE\\ui-flow.yaml",
+      "sha256": "7d3a3addc0f197119597764d24c7c72f697e9b5ce1baf2b737553b476fbe7672",
+      "version": "RC4.1-PROPOSED",
+      "status": "PROPOSED",
+      "roles": [
+        "OP",
+        "Crew",
+        "Reporter"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": null
+    },
+    {
+      "source_id": "rc41-ref.reference.openapi.be-355e70da.yaml",
+      "kind": "static_reference",
+      "locator": "C:\\Users\\ADMIN\\Downloads\\RoadGuard-RC4.1-FULL\\REFERENCE\\openapi.be-355e70da.yaml",
+      "sha256": "6d10bbe7ecfefe4a10814cdb69c30b3ffb6dd25136a29d61511c46bc3a8de07f",
+      "version": "BE-reference-355e70da",
+      "status": "CURRENT",
+      "roles": [
+        "PM",
+        "SUP",
+        "OP",
+        "Crew",
+        "Reporter"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": null,
+      "path_count": 300
+    },
+    {
+      "source_id": "rc41-web.web.codex-start.md",
+      "kind": "static_reference",
+      "locator": "C:\\Users\\ADMIN\\Downloads\\RoadGuard-RC4.1-FULL\\WEB\\CODEX-START.md",
+      "sha256": "428e702cf1db331dddb859156e921d9cbbec74ff9400cf4160102ab08ccb56f6",
+      "version": "RC4.1-PROPOSED",
+      "status": "PROPOSED",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": null
+    },
+    {
+      "source_id": "rc41-web.web.openapi.yaml",
+      "kind": "static_reference",
+      "locator": "C:\\Users\\ADMIN\\Downloads\\RoadGuard-RC4.1-FULL\\WEB\\openapi.yaml",
+      "sha256": "bd60306bfd4ee1abb5802d5fe1af9286eca1012168fee0b348e76212acfa8e81",
+      "version": "RC4.1-PROPOSED",
+      "status": "PROPOSED",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": null,
+      "path_count": 39
+    },
+    {
+      "source_id": "rc41-web.web.test-cases.json",
+      "kind": "static_reference",
+      "locator": "C:\\Users\\ADMIN\\Downloads\\RoadGuard-RC4.1-FULL\\WEB\\test-cases.json",
+      "sha256": "92572ca6feecd87d112c5f0c57a7b0dcea8f1ded02db91732b2c8e6c5edeb14b",
+      "version": "RC4.1-PROPOSED",
+      "status": "PROPOSED",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": null,
+      "scenario_count": 41
+    },
+    {
+      "source_id": "rc41-web.web.ui-flow.yaml",
+      "kind": "static_reference",
+      "locator": "C:\\Users\\ADMIN\\Downloads\\RoadGuard-RC4.1-FULL\\WEB\\ui-flow.yaml",
+      "sha256": "bff70cb03024aceac310f7a824c4ee0301cd93bd533a9966f0623be98ad23adf",
+      "version": "RC4.1-PROPOSED",
+      "status": "PROPOSED",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": null
+    },
+    {
+      "source_id": "rc41.00-read-me.md",
+      "kind": "static_reference",
+      "locator": "C:\\Users\\ADMIN\\Downloads\\RoadGuard-RC4.1-FULL\\00-READ-ME.md",
+      "sha256": "9fefac6dafeee54910bcbba3e8befd472e8bf47443f937397d5c793d56276d40",
+      "version": "RC4.1-PROPOSED",
+      "status": "PROPOSED",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": null
+    },
+    {
+      "source_id": "rc41.01-be-spec.md",
+      "kind": "static_reference",
+      "locator": "C:\\Users\\ADMIN\\Downloads\\RoadGuard-RC4.1-FULL\\01-BE-SPEC.md",
+      "sha256": "95e49000fe504139026be5bcc2529a0c3a62a7baae1d281a83a63bfa5c84d873",
+      "version": "RC4.1-PROPOSED",
+      "status": "PROPOSED",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": null
+    },
+    {
+      "source_id": "rc41.05-acceptance.json",
+      "kind": "static_reference",
+      "locator": "C:\\Users\\ADMIN\\Downloads\\RoadGuard-RC4.1-FULL\\05-ACCEPTANCE.json",
+      "sha256": "7096725900b5112c8f6fdf66fd5b2711066c8d40b3bfdea3575f085474cdce72",
+      "version": "RC4.1-PROPOSED",
+      "status": "PROPOSED",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": null,
+      "scenario_count": 49
+    },
+    {
+      "source_id": "rc41.get-rc4.1.md",
+      "kind": "static_reference",
+      "locator": "C:\\Users\\ADMIN\\Downloads\\RoadGuard-RC4.1-FULL\\GET-RC4.1.md",
+      "sha256": "64185236896dc65f15c45e4334ad45d0d275bbd7dc8c4b31107634483d372b04",
+      "version": "RC4.1-PROPOSED",
+      "status": "PROPOSED",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": null
+    },
+    {
+      "source_id": "rc41.rc4-be-b1.md",
+      "kind": "static_reference",
+      "locator": "C:\\Users\\ADMIN\\Downloads\\RoadGuard-RC4.1-FULL\\RC4-BE-B1.md",
+      "sha256": "6bf44681035b1a1db0eebcc4222b4c0aaf1a83698596198ce17adaf3c612ab3c",
+      "version": "RC4.1-PROPOSED",
+      "status": "PROPOSED",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": null
+    },
+    {
+      "source_id": "web-docs.agents.md",
+      "kind": "static_reference",
+      "locator": "F:\\FE_web\\FE_Drone_Web_landing_merge\\AGENTS.md",
+      "sha256": "f3f4851e087311326f941f454e4bf4ecf27c0fc1697fcfc0796ca648e0685e83",
+      "version": "17_10-snapshot",
+      "status": "CURRENT",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": "21c30abb630dbf39c3489a6dcbc5ce55dd9ae4b1"
+    },
+    {
+      "source_id": "web-docs.docs.17_10_doi_chieu_tai_lieu_moi.md",
+      "kind": "static_reference",
+      "locator": "F:\\FE_web\\FE_Drone_Web_landing_merge\\docs\\17_10_DOI_CHIEU_TAI_LIEU_MOI.md",
+      "sha256": "90357ff69a9406d47d3663988df1317e41447e1c1456dd33fb8feabe776ae994",
+      "version": "17_10-snapshot",
+      "status": "CURRENT",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": "21c30abb630dbf39c3489a6dcbc5ce55dd9ae4b1"
+    },
+    {
+      "source_id": "web-docs.docs.contracts.openapi.json",
+      "kind": "static_reference",
+      "locator": "F:\\FE_web\\FE_Drone_Web_landing_merge\\docs\\contracts\\openapi.json",
+      "sha256": "08b109d2cbf352260fcee4e094d3bea7a41699c93205f51e5687f5dd75a249d9",
+      "version": "17_10-snapshot",
+      "status": "CURRENT",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": "21c30abb630dbf39c3489a6dcbc5ce55dd9ae4b1"
+    },
+    {
+      "source_id": "web-docs.docs.specs.17_10.00_governance.01_authority-and-source-of-truth.md",
+      "kind": "static_reference",
+      "locator": "F:\\FE_web\\FE_Drone_Web_landing_merge\\docs\\specs\\17_10\\00_Governance\\01_Authority-and-Source-of-Truth.md",
+      "sha256": "645a6dc0a0aa8277c592196b4e23769805c00b2c2bf968dc1aabd6bc4814679c",
+      "version": "17_10-snapshot",
+      "status": "CURRENT",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": "21c30abb630dbf39c3489a6dcbc5ce55dd9ae4b1"
+    },
+    {
+      "source_id": "web-docs.docs.specs.17_10.00_governance.03_implementation-and-verification-status.md",
+      "kind": "static_reference",
+      "locator": "F:\\FE_web\\FE_Drone_Web_landing_merge\\docs\\specs\\17_10\\00_Governance\\03_Implementation-and-Verification-Status.md",
+      "sha256": "fdde41276a1e13d518de6d242b380f52e8d92a343d76953c8ad0ae29bc856460",
+      "version": "17_10-snapshot",
+      "status": "CURRENT",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": "21c30abb630dbf39c3489a6dcbc5ce55dd9ae4b1"
+    },
+    {
+      "source_id": "web-docs.docs.specs.17_10.02_business-workflows.02_project-road-geometry-and-pavement.md",
+      "kind": "static_reference",
+      "locator": "F:\\FE_web\\FE_Drone_Web_landing_merge\\docs\\specs\\17_10\\02_Business-Workflows\\02_Project-Road-Geometry-and-Pavement.md",
+      "sha256": "7a3af4f3d7f6126ff8bb3da27608bd8ea1669e77f512a99d1cd126afacc28ed7",
+      "version": "17_10-snapshot",
+      "status": "CURRENT",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": "21c30abb630dbf39c3489a6dcbc5ce55dd9ae4b1"
+    },
+    {
+      "source_id": "web-docs.docs.specs.17_10.02_business-workflows.03_reporter-evidence-and-incidentcase.md",
+      "kind": "static_reference",
+      "locator": "F:\\FE_web\\FE_Drone_Web_landing_merge\\docs\\specs\\17_10\\02_Business-Workflows\\03_Reporter-Evidence-and-IncidentCase.md",
+      "sha256": "fea301ae34c369bab7dfa731d1ab89321ed131453203b7db5cbcc32c4abb3aa6",
+      "version": "17_10-snapshot",
+      "status": "CURRENT",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": "21c30abb630dbf39c3489a6dcbc5ce55dd9ae4b1"
+    },
+    {
+      "source_id": "web-docs.docs.specs.17_10.02_business-workflows.04_candidate-decisions-and-defect.md",
+      "kind": "static_reference",
+      "locator": "F:\\FE_web\\FE_Drone_Web_landing_merge\\docs\\specs\\17_10\\02_Business-Workflows\\04_Candidate-Decisions-and-Defect.md",
+      "sha256": "36349ea3f0d6e69e7071dffc49b39236441605bc60eff4a9037dfd338e0fb6ff",
+      "version": "17_10-snapshot",
+      "status": "CURRENT",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": "21c30abb630dbf39c3489a6dcbc5ce55dd9ae4b1"
+    },
+    {
+      "source_id": "web-docs.docs.specs.17_10.02_business-workflows.05_drone-survey-dataset-and-processing.md",
+      "kind": "static_reference",
+      "locator": "F:\\FE_web\\FE_Drone_Web_landing_merge\\docs\\specs\\17_10\\02_Business-Workflows\\05_Drone-Survey-Dataset-and-Processing.md",
+      "sha256": "7434239e653383ec1317d199f75daec0109169477e5ff97cd988fecbc0cb7e0e",
+      "version": "17_10-snapshot",
+      "status": "CURRENT",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": "21c30abb630dbf39c3489a6dcbc5ce55dd9ae4b1"
+    },
+    {
+      "source_id": "web-docs.docs.specs.17_10.02_business-workflows.06_field-inspection-and-measurements.md",
+      "kind": "static_reference",
+      "locator": "F:\\FE_web\\FE_Drone_Web_landing_merge\\docs\\specs\\17_10\\02_Business-Workflows\\06_FIELD-Inspection-and-Measurements.md",
+      "sha256": "277c2d12b333ec73914a3d12d0f90d402ada57a182b37ca0a01cda6485b9240c",
+      "version": "17_10-snapshot",
+      "status": "CURRENT",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": "21c30abb630dbf39c3489a6dcbc5ce55dd9ae4b1"
+    },
+    {
+      "source_id": "web-docs.docs.specs.17_10.02_business-workflows.07_normal-repair-and-acceptance.md",
+      "kind": "static_reference",
+      "locator": "F:\\FE_web\\FE_Drone_Web_landing_merge\\docs\\specs\\17_10\\02_Business-Workflows\\07_NORMAL-Repair-and-Acceptance.md",
+      "sha256": "38fd5db580bba4434d9b990f704c6fc9b0660f98060541c0c41463766489f6ab",
+      "version": "17_10-snapshot",
+      "status": "CURRENT",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": "21c30abb630dbf39c3489a6dcbc5ce55dd9ae4b1"
+    },
+    {
+      "source_id": "web-docs.docs.specs.17_10.02_business-workflows.08_fasttrack-policy-and-confirmation.md",
+      "kind": "static_reference",
+      "locator": "F:\\FE_web\\FE_Drone_Web_landing_merge\\docs\\specs\\17_10\\02_Business-Workflows\\08_FastTrack-Policy-and-Confirmation.md",
+      "sha256": "4f8ee5de866d0bb1fe4084b6b186a836ed24f49affa2f34f320bd7c7a03c7643",
+      "version": "17_10-snapshot",
+      "status": "CURRENT",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": "21c30abb630dbf39c3489a6dcbc5ce55dd9ae4b1"
+    },
+    {
+      "source_id": "web-docs.docs.specs.17_10.04_api-contracts.04_authentication-and-authorization-contracts.md",
+      "kind": "static_reference",
+      "locator": "F:\\FE_web\\FE_Drone_Web_landing_merge\\docs\\specs\\17_10\\04_API-Contracts\\04_Authentication-and-Authorization-Contracts.md",
+      "sha256": "d4e874dc9356a41f4facd17bbcf67420678215d7b0eaaaa42a7a393f2aa595df",
+      "version": "17_10-snapshot",
+      "status": "CURRENT",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": "21c30abb630dbf39c3489a6dcbc5ce55dd9ae4b1"
+    },
+    {
+      "source_id": "web-docs.docs.specs.17_10.04_web-business-flows.md",
+      "kind": "static_reference",
+      "locator": "F:\\FE_web\\FE_Drone_Web_landing_merge\\docs\\specs\\17_10\\04_Web-Business-Flows.md",
+      "sha256": "6efae8018dc43bb8703bf3872b6641163eaf007e33894019fadb4bd6fc9f43d4",
+      "version": "17_10-snapshot",
+      "status": "CURRENT",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": "21c30abb630dbf39c3489a6dcbc5ce55dd9ae4b1"
+    },
+    {
+      "source_id": "web-docs.readme.md",
+      "kind": "static_reference",
+      "locator": "F:\\FE_web\\FE_Drone_Web_landing_merge\\README.md",
+      "sha256": "81fb672a9341853c9bb5306440610192a8a4a197465856d012baf1762610be20",
+      "version": "17_10-snapshot",
+      "status": "CURRENT",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": "21c30abb630dbf39c3489a6dcbc5ce55dd9ae4b1"
+    },
+    {
+      "source_id": "web-source.src.api.auth.ts",
+      "kind": "static_reference",
+      "locator": "F:\\FE_web\\FE_Drone_Web_landing_merge\\src\\api\\auth.ts",
+      "sha256": "3bc773599ce08960b4706a68a33755883473c81533a632974e1c7bac122973b9",
+      "version": "landing-working-tree",
+      "status": "CURRENT",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": "21c30abb630dbf39c3489a6dcbc5ce55dd9ae4b1"
+    },
+    {
+      "source_id": "web-source.src.api.client.ts",
+      "kind": "static_reference",
+      "locator": "F:\\FE_web\\FE_Drone_Web_landing_merge\\src\\api\\client.ts",
+      "sha256": "91ee2bf124209d46f093552da2e1dabacfe5510cb2f21a99152c0e2a087cb3dc",
+      "version": "landing-working-tree",
+      "status": "CURRENT",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": "21c30abb630dbf39c3489a6dcbc5ce55dd9ae4b1"
+    },
+    {
+      "source_id": "web-source.src.api.services.acceptanceservice.ts",
+      "kind": "static_reference",
+      "locator": "F:\\FE_web\\FE_Drone_Web_landing_merge\\src\\api\\services\\acceptanceService.ts",
+      "sha256": "27da77757bddebd526317b526fc83e82f6664e3a14a18ce4d47c6ebdb5259ac6",
+      "version": "landing-working-tree",
+      "status": "CURRENT",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": "21c30abb630dbf39c3489a6dcbc5ce55dd9ae4b1"
+    },
+    {
+      "source_id": "web-source.src.api.services.projectservice.ts",
+      "kind": "static_reference",
+      "locator": "F:\\FE_web\\FE_Drone_Web_landing_merge\\src\\api\\services\\projectService.ts",
+      "sha256": "1ca4be037b20b64b9444b3f1c1f87fc08e891a80f33e9152c6febe7b91a5753f",
+      "version": "landing-working-tree",
+      "status": "CURRENT",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": "21c30abb630dbf39c3489a6dcbc5ce55dd9ae4b1"
+    },
+    {
+      "source_id": "web-source.src.api.services.surveyplanningservice.ts",
+      "kind": "static_reference",
+      "locator": "F:\\FE_web\\FE_Drone_Web_landing_merge\\src\\api\\services\\surveyPlanningService.ts",
+      "sha256": "5feee5a30c3946d012f00ae1e463e9655e5d3a2a360825316fb701aec57c1c8a",
+      "version": "landing-working-tree",
+      "status": "CURRENT",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": "21c30abb630dbf39c3489a6dcbc5ce55dd9ae4b1"
+    },
+    {
+      "source_id": "web-source.src.app.tsx",
+      "kind": "static_reference",
+      "locator": "F:\\FE_web\\FE_Drone_Web_landing_merge\\src\\App.tsx",
+      "sha256": "a950bb151966a88c6b239510a7ebe9a9b7f72bedf4d590abaa9116bb83f9b08d",
+      "version": "landing-working-tree",
+      "status": "CURRENT",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": "21c30abb630dbf39c3489a6dcbc5ce55dd9ae4b1"
+    },
+    {
+      "source_id": "web-source.src.components.layout.protectedroute.tsx",
+      "kind": "static_reference",
+      "locator": "F:\\FE_web\\FE_Drone_Web_landing_merge\\src\\components\\layout\\ProtectedRoute.tsx",
+      "sha256": "969a18f75bc3e9ab43abf0ef1dc0af5b740f78b8c11739addc8a0c3d96bf1ed6",
+      "version": "landing-working-tree",
+      "status": "CURRENT",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": "21c30abb630dbf39c3489a6dcbc5ce55dd9ae4b1"
+    },
+    {
+      "source_id": "web-source.src.pages.(pm).repairproposals.tsx",
+      "kind": "static_reference",
+      "locator": "F:\\FE_web\\FE_Drone_Web_landing_merge\\src\\pages\\(pm)\\RepairProposals.tsx",
+      "sha256": "87c3f9db72ae30ace5c5e031525ec3b344806b5ea1638bbceeed6b9e37a88d7b",
+      "version": "landing-working-tree",
+      "status": "CURRENT",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": "21c30abb630dbf39c3489a6dcbc5ce55dd9ae4b1"
+    },
+    {
+      "source_id": "web-source.src.pages.(sup).acceptancelist.tsx",
+      "kind": "static_reference",
+      "locator": "F:\\FE_web\\FE_Drone_Web_landing_merge\\src\\pages\\(sup)\\AcceptanceList.tsx",
+      "sha256": "26a5b6c40f4c1c9d83f60d79933907085a9b5b8c48792118f6d87cdb1b26f4e0",
+      "version": "landing-working-tree",
+      "status": "CURRENT",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": "21c30abb630dbf39c3489a6dcbc5ce55dd9ae4b1"
+    },
+    {
+      "source_id": "web-source.src.pages.(sup).evidence-closeout.acceptancelabels.ts",
+      "kind": "static_reference",
+      "locator": "F:\\FE_web\\FE_Drone_Web_landing_merge\\src\\pages\\(sup)\\evidence-closeout\\acceptanceLabels.ts",
+      "sha256": "f640a0030a80cb0612db639d24e94778b0769f5b7048fc5fa962475cd100636c",
+      "version": "landing-working-tree",
+      "status": "CURRENT",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": "21c30abb630dbf39c3489a6dcbc5ce55dd9ae4b1"
+    },
+    {
+      "source_id": "web-source.src.types.api.generated.ts",
+      "kind": "static_reference",
+      "locator": "F:\\FE_web\\FE_Drone_Web_landing_merge\\src\\types\\api.generated.ts",
+      "sha256": "8f16525603c91778788da122211063cdec932aa57328f4369ae191f5e955e007",
+      "version": "landing-working-tree",
+      "status": "CURRENT",
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "read_date": "2026-12-16",
+      "access": "local_read_only",
+      "approval": "research_only",
+      "snapshot": "21c30abb630dbf39c3489a6dcbc5ce55dd9ae4b1"
+    }
+  ]
+}

@@ -1,0 +1,131 @@
+{
+  "$defs": {
+    "ToolName": {
+      "enum": [
+        "list_projects",
+        "get_project_timeline",
+        "get_pending_tasks",
+        "get_drone_missions",
+        "get_repair_status",
+        "check_action_eligibility",
+        "get_defect_details",
+        "get_field_results",
+        "get_directions",
+        "prepare_handoff",
+        "prepare_task_draft",
+        "generate_report"
+      ],
+      "title": "ToolName",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "allowed_tools": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ToolName"
+      },
+      "maxItems": 12,
+      "title": "Allowed Tools",
+      "type": "array"
+    },
+    "clarification": {
+      "anyOf": [
+        {
+          "maxLength": 160,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Clarification"
+    },
+    "exact_action": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Exact Action"
+    },
+    "guide_course_id": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Guide Course Id"
+    },
+    "instructions": {
+      "items": {
+        "maxLength": 4000,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 6,
+      "title": "Instructions",
+      "type": "array"
+    },
+    "intent_candidates": {
+      "items": {
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+        "type": "string"
+      },
+      "maxItems": 5,
+      "title": "Intent Candidates",
+      "type": "array"
+    },
+    "needs_retrieval": {
+      "title": "Needs Retrieval",
+      "type": "boolean"
+    },
+    "policy_version": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+      "title": "Policy Version",
+      "type": "string"
+    },
+    "skill_ids": {
+      "items": {
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+        "type": "string"
+      },
+      "maxItems": 6,
+      "title": "Skill Ids",
+      "type": "array"
+    },
+    "source_ids": {
+      "default": [],
+      "items": {
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+        "type": "string"
+      },
+      "maxItems": 20,
+      "title": "Source Ids",
+      "type": "array"
+    }
+  },
+  "required": [
+    "policy_version",
+    "intent_candidates",
+    "skill_ids",
+    "instructions",
+    "needs_retrieval"
+  ],
+  "title": "SkillPlan",
+  "type": "object"
+}

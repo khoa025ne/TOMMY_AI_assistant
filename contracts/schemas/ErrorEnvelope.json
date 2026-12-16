@@ -1,0 +1,75 @@
+{
+  "$defs": {
+    "ErrorCode": {
+      "enum": [
+        "invalid_request",
+        "unauthenticated",
+        "forbidden",
+        "not_found",
+        "conflict",
+        "stale_context",
+        "payload_too_large",
+        "unsupported",
+        "budget_exhausted",
+        "rate_limited",
+        "cancelled",
+        "unconfigured",
+        "upstream_unavailable",
+        "timeout",
+        "internal"
+      ],
+      "title": "ErrorCode",
+      "type": "string"
+    },
+    "SafeError": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/ErrorCode"
+        },
+        "retryable": {
+          "title": "Retryable",
+          "type": "boolean"
+        },
+        "safe_message": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Safe Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "safe_message",
+        "retryable"
+      ],
+      "title": "SafeError",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "error": {
+      "$ref": "#/$defs/SafeError"
+    },
+    "trace_id": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Trace Id"
+    }
+  },
+  "required": [
+    "error"
+  ],
+  "title": "ErrorEnvelope",
+  "type": "object"
+}

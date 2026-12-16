@@ -1,0 +1,17 @@
+{
+  "name": "get_directions",
+  "call_id": "demo-routing",
+  "context_revision": 1,
+  "arguments": {
+    "origin": {
+      "latitude": 10.5,
+      "longitude": 106
+    },
+    "destination": {
+      "latitude": 10.51,
+      "longitude": 106.01
+    },
+    "travel_mode": "car",
+    "preference": "fastest"
+  }
+}

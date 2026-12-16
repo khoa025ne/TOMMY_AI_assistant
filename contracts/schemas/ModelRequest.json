@@ -1,0 +1,386 @@
+{
+  "$defs": {
+    "Applicability": {
+      "enum": [
+        "CURRENT",
+        "PROPOSED",
+        "UNKNOWN"
+      ],
+      "title": "Applicability",
+      "type": "string"
+    },
+    "BudgetLimits": {
+      "additionalProperties": false,
+      "properties": {
+        "max_input_bytes": {
+          "default": 24000,
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "title": "Max Input Bytes",
+          "type": "integer"
+        },
+        "max_model_attempts": {
+          "default": 3,
+          "maximum": 3,
+          "minimum": 0,
+          "title": "Max Model Attempts",
+          "type": "integer"
+        },
+        "max_output_tokens": {
+          "default": 1200,
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "title": "Max Output Tokens",
+          "type": "integer"
+        },
+        "max_tool_calls": {
+          "default": 8,
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "title": "Max Tool Calls",
+          "type": "integer"
+        },
+        "max_tool_rounds": {
+          "default": 2,
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "title": "Max Tool Rounds",
+          "type": "integer"
+        },
+        "max_vnd": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Vnd"
+        },
+        "timeout_ms": {
+          "default": 20000,
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "title": "Timeout Ms",
+          "type": "integer"
+        },
+        "total_monthly_vnd": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Total Monthly Vnd"
+        },
+        "user_daily_vnd": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "User Daily Vnd"
+        },
+        "user_monthly_vnd": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "User Monthly Vnd"
+        }
+      },
+      "title": "BudgetLimits",
+      "type": "object"
+    },
+    "EvidenceChunk": {
+      "additionalProperties": false,
+      "properties": {
+        "chunk_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Chunk Id",
+          "type": "string"
+        },
+        "score": {
+          "title": "Score",
+          "type": "number"
+        },
+        "source": {
+          "$ref": "#/$defs/SourceCitation"
+        },
+        "text": {
+          "maxLength": 4000,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "untrusted": {
+          "const": true,
+          "default": true,
+          "title": "Untrusted",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "chunk_id",
+        "source",
+        "text",
+        "score"
+      ],
+      "title": "EvidenceChunk",
+      "type": "object"
+    },
+    "ModelMessage": {
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "enum": [
+            "user",
+            "assistant"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 4000,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "role",
+        "text"
+      ],
+      "title": "ModelMessage",
+      "type": "object"
+    },
+    "Scope": {
+      "additionalProperties": false,
+      "properties": {
+        "conversation_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Conversation Id",
+          "type": "string"
+        },
+        "project_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Project Id"
+        },
+        "revision": {
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "title": "Revision",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "conversation_id",
+        "revision"
+      ],
+      "title": "Scope",
+      "type": "object"
+    },
+    "SourceCitation": {
+      "additionalProperties": false,
+      "properties": {
+        "applicability": {
+          "$ref": "#/$defs/Applicability"
+        },
+        "kind": {
+          "$ref": "#/$defs/SourceKind"
+        },
+        "locator": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Locator",
+          "type": "string"
+        },
+        "source_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Source Id",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "version": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_id",
+        "version",
+        "locator",
+        "kind",
+        "timestamp",
+        "applicability"
+      ],
+      "title": "SourceCitation",
+      "type": "object"
+    },
+    "SourceKind": {
+      "enum": [
+        "document",
+        "api",
+        "routing",
+        "fixture"
+      ],
+      "title": "SourceKind",
+      "type": "string"
+    },
+    "ToolName": {
+      "enum": [
+        "list_projects",
+        "get_project_timeline",
+        "get_pending_tasks",
+        "get_drone_missions",
+        "get_repair_status",
+        "check_action_eligibility",
+        "get_defect_details",
+        "get_field_results",
+        "get_directions",
+        "prepare_handoff",
+        "prepare_task_draft",
+        "generate_report"
+      ],
+      "title": "ToolName",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "allowed_tools": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ToolName"
+      },
+      "maxItems": 12,
+      "title": "Allowed Tools",
+      "type": "array"
+    },
+    "evidence": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/EvidenceChunk"
+      },
+      "maxItems": 20,
+      "title": "Evidence",
+      "type": "array"
+    },
+    "limits": {
+      "$ref": "#/$defs/BudgetLimits"
+    },
+    "messages": {
+      "items": {
+        "$ref": "#/$defs/ModelMessage"
+      },
+      "maxItems": 12,
+      "minItems": 1,
+      "title": "Messages",
+      "type": "array"
+    },
+    "output_mode": {
+      "enum": [
+        "text",
+        "json",
+        "tool_calls"
+      ],
+      "title": "Output Mode",
+      "type": "string"
+    },
+    "policy_instructions": {
+      "maxLength": 4000,
+      "minLength": 1,
+      "title": "Policy Instructions",
+      "type": "string"
+    },
+    "policy_version": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+      "title": "Policy Version",
+      "type": "string"
+    },
+    "scope": {
+      "$ref": "#/$defs/Scope"
+    },
+    "skill_instructions": {
+      "default": [],
+      "items": {
+        "maxLength": 4000,
+        "minLength": 1,
+        "type": "string"
+      },
+      "maxItems": 6,
+      "title": "Skill Instructions",
+      "type": "array"
+    },
+    "visible_context": {
+      "anyOf": [
+        {
+          "maxLength": 4000,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Visible Context"
+    }
+  },
+  "required": [
+    "scope",
+    "policy_version",
+    "policy_instructions",
+    "messages",
+    "output_mode",
+    "limits"
+  ],
+  "title": "ModelRequest",
+  "type": "object"
+}

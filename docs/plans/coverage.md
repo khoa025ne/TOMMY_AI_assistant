@@ -1,0 +1,77 @@
+# Coverage matrix
+
+Phiên bản 1.0 · nguồn Prompt 00 §G và acceptance Prompt 01–08. Đây là kế hoạch chứng minh acceptance, chưa thực thi task 01–08. INTG/LIVE là mã gate của kế hoạch Setup, ánh xạ phần A–D của 07 và Phase 1–3 của 08.
+
+| Requirement | Plan | Kiểm thử dự kiến |
+|---|---|---|
+| CORE-06 | [01-core](01-core.md) | `tests/core/test_provider.py::test_disabled` |
+| CORE-05 | [01-core](01-core.md) | `tests/core/test_budget.py::test_reservation_and_cancel` |
+| CORE-07 | [01-core](01-core.md) | `tests/core/test_budget.py::test_unknown_billing` |
+| CORE-08 | [01-core](01-core.md) | `tests/core/test_storage.py::test_session_scope` |
+| CORE-09 | [01-core](01-core.md) | `tests/core/test_storage.py::test_sqlite_race` |
+| CORE-01 | [01-core](01-core.md) | `tests/core/test_turns.py::test_exact_action` |
+| CORE-02 | [01-core](01-core.md) | `tests/core/test_turns.py::test_grounded_guide` |
+| CORE-03 | [01-core](01-core.md) | `tests/core/test_turns.py::test_bounded_read` |
+| CORE-04 | [01-core](01-core.md) | `tests/core/test_turns.py::test_deny_before_io` |
+| CORE-10 | [01-core](01-core.md) | `tests/core/test_turns.py::test_late_invalid_final` |
+| CORE-11 | [01-core](01-core.md) | `tests/core/test_telemetry.py::test_trace_redacted` |
+| CORE-12 | [01-core](01-core.md) | `tests/core/test_telemetry.py::test_benchmark_fixture` |
+| RAG-01 | [02-knowledge](02-knowledge.md) | `tests/knowledge/test_catalog.py::test_stable_chunks` |
+| RAG-02 | [02-knowledge](02-knowledge.md) | `tests/knowledge/test_index.py::test_incremental` |
+| RAG-07 | [02-knowledge](02-knowledge.md) | `tests/knowledge/test_index.py::test_keyword_fallback` |
+| RAG-08 | [02-knowledge](02-knowledge.md) | `tests/knowledge/test_index.py::test_rollback` |
+| RAG-09 | [02-knowledge](02-knowledge.md) | `tests/knowledge/test_index.py::test_zero_network` |
+| RAG-03 | [02-knowledge](02-knowledge.md) | `tests/knowledge/test_retrieval.py::test_vietnamese` |
+| RAG-04 | [02-knowledge](02-knowledge.md) | `tests/knowledge/test_retrieval.py::test_role_scope` |
+| RAG-05 | [02-knowledge](02-knowledge.md) | `tests/knowledge/test_retrieval.py::test_proposed_only_opt_in` |
+| RAG-06 | [02-knowledge](02-knowledge.md) | `tests/knowledge/test_retrieval.py::test_conflict_abstain` |
+| RAG-10 | [02-knowledge](02-knowledge.md) | `tests/knowledge/test_retrieval.py::test_untrusted_input` |
+| INT-01 | [03-intelligence](03-intelligence.md) | `tests/intelligence/test_registry.py::test_complete_registry` |
+| INT-08 | [03-intelligence](03-intelligence.md) | `tests/intelligence/test_registry.py::test_proposed_registry` |
+| INT-04 | [03-intelligence](03-intelligence.md) | `tests/intelligence/test_guide.py::test_role_courses` |
+| INT-05 | [03-intelligence](03-intelligence.md) | `tests/intelligence/test_guide.py::test_click_not_completion` |
+| INT-06 | [03-intelligence](03-intelligence.md) | `tests/intelligence/test_guide.py::test_resume_version` |
+| INT-07 | [03-intelligence](03-intelligence.md) | `tests/intelligence/test_guide.py::test_mobile_explainer` |
+| INT-02 | [03-intelligence](03-intelligence.md) | `tests/intelligence/test_planner.py::test_role_samples` |
+| INT-03 | [03-intelligence](03-intelligence.md) | `tests/intelligence/test_planner.py::test_scope_exact` |
+| INT-09 | [03-intelligence](03-intelligence.md) | `tests/intelligence/test_planner.py::test_unsafe_action_denied` |
+| INT-10 | [03-intelligence](03-intelligence.md) | `tests/intelligence/test_planner.py::test_clarify_missing` |
+| TOOL-01 | [04-tools](04-tools.md) | `tests/tools/test_capabilities.py::test_source_mapping` |
+| TOOL-02 | [04-tools](04-tools.md) | `tests/tools/test_capabilities.py::test_disabled_proposed` |
+| TOOL-12 | [04-tools](04-tools.md) | `tests/tools/test_capabilities.py::test_handoff_gaps` |
+| TOOL-03 | [04-tools](04-tools.md) | `tests/tools/test_executor.py::test_authorize_before_read` |
+| TOOL-04 | [04-tools](04-tools.md) | `tests/tools/test_executor.py::test_mock_reads_only` |
+| TOOL-05 | [04-tools](04-tools.md) | `tests/tools/test_executor.py::test_validated_calls` |
+| TOOL-06 | [04-tools](04-tools.md) | `tests/tools/test_executor.py::test_typed_evidence` |
+| TOOL-07 | [04-tools](04-tools.md) | `tests/tools/test_executor.py::test_incomplete_page` |
+| TOOL-08 | [04-tools](04-tools.md) | `tests/tools/test_executor.py::test_deterministic_facts` |
+| TOOL-09 | [04-tools](04-tools.md) | `tests/tools/test_executor.py::test_op_upload` |
+| TOOL-10 | [04-tools](04-tools.md) | `tests/tools/test_actions_routing.py::test_action_revision` |
+| TOOL-11 | [04-tools](04-tools.md) | `tests/tools/test_actions_routing.py::test_routing_handoff` |
+| UI-01 | [05-ui](05-ui.md) | `ui/tests/playground.test.mjs#two_modes` |
+| UI-02 | [05-ui](05-ui.md) | `ui/tests/playground.test.mjs#context_switch` |
+| UI-03 | [05-ui](05-ui.md) | `ui/tests/playground.test.mjs#demo_gate` |
+| UI-07 | [05-ui](05-ui.md) | `ui/tests/playground.test.mjs#cancel_late_response` |
+| UI-11 | [05-ui](05-ui.md) | `ui/tests/playground.test.mjs#disconnect_isolation` |
+| UI-04 | [05-ui](05-ui.md) | `ui/tests/responses.test.mjs#unvalidated_action` |
+| UI-05 | [05-ui](05-ui.md) | `ui/tests/responses.test.mjs#guide_click` |
+| UI-06 | [05-ui](05-ui.md) | `ui/tests/responses.test.mjs#partial_source` |
+| UI-09 | [05-ui](05-ui.md) | `ui/tests/responses.test.mjs#copy_content` |
+| UI-08 | [05-ui](05-ui.md) | `ui/tests/lab.test.mjs#accessible_states` |
+| UI-10 | [05-ui](05-ui.md) | `ui/tests/lab.test.mjs#lab_privilege` |
+| UI-12 | [05-ui](05-ui.md) | `ui/tests/lab.test.mjs#production_visual` |
+| EVAL-01 | [06-evaluation](06-evaluation.md) | `tests/acceptance/test_scenarios.py::test_validated_scenarios` |
+| EVAL-05 | [06-evaluation](06-evaluation.md) | `tests/acceptance/test_scenarios.py::test_source_abstention` |
+| EVAL-06 | [06-evaluation](06-evaluation.md) | `tests/acceptance/test_scenarios.py::test_live_not_run` |
+| EVAL-02 | [06-evaluation](06-evaluation.md) | `tests/acceptance/test_harness.py::test_negative_harness` |
+| EVAL-03 | [06-evaluation](06-evaluation.md) | `tests/acceptance/test_harness.py::test_offline_guard` |
+| EVAL-08 | [06-evaluation](06-evaluation.md) | `tests/acceptance/test_harness.py::test_port_adapter` |
+| EVAL-04 | [06-evaluation](06-evaluation.md) | `tests/acceptance/test_gate.py::test_critical_matrix` |
+| EVAL-07 | [06-evaluation](06-evaluation.md) | `tests/acceptance/test_gate.py::test_repro_metrics` |
+| INTG-GATE | [07-integration](07-integration.md) | `tests/setup/test_scope.py::test_branches` |
+| INTG-WIRE | [07-integration](07-integration.md) | `tests/acceptance/test_composition.py::test_assembled` |
+| INTG-QA | [07-integration](07-integration.md) | `tests/acceptance/test_release_gate.py::test_release_gate` |
+| LIVE-GATE | [08-live](08-live.md) | `tests/security/test_live_opt_in.py::test_opt_in` |
+| LIVE-VERIFY | [08-live](08-live.md) | `tests/security/test_live_boundary.py::test_provider_quota` |
+| LIVE-BOUNDARY | [08-live](08-live.md) | `tests/security/test_live_boundary.py::test_read_boundary` |
+| LIVE-RELEASE | [08-live](08-live.md) | `tests/acceptance/test_live_release_gate.py::test_readiness` |

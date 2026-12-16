@@ -1,0 +1,197 @@
+{
+  "$defs": {
+    "ContextInput": {
+      "additionalProperties": false,
+      "properties": {
+        "entity_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Entity Id"
+        },
+        "entity_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EntityType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "filter": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FilterSelection"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "project_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Project Id"
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Revision"
+        },
+        "screen_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ScreenId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "ContextInput",
+      "type": "object"
+    },
+    "EntityType": {
+      "enum": [
+        "project",
+        "incident",
+        "defect",
+        "survey",
+        "repair_package",
+        "field_task"
+      ],
+      "title": "EntityType",
+      "type": "string"
+    },
+    "FilterSelection": {
+      "additionalProperties": false,
+      "properties": {
+        "assigned_to_me": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Assigned To Me"
+        },
+        "status_code": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Status Code"
+        }
+      },
+      "title": "FilterSelection",
+      "type": "object"
+    },
+    "Mode": {
+      "enum": [
+        "guide",
+        "assistant"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "ScreenId": {
+      "enum": [
+        "overview",
+        "projects",
+        "timeline",
+        "alignment",
+        "incidents",
+        "ai_review",
+        "surveys",
+        "fast_track",
+        "repair_proposals",
+        "field_tasks",
+        "acceptance",
+        "map",
+        "reports"
+      ],
+      "title": "ScreenId",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "client_turn_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+      "title": "Client Turn Id",
+      "type": "string"
+    },
+    "context": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ContextInput"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "conversation_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+      "title": "Conversation Id",
+      "type": "string"
+    },
+    "message": {
+      "maxLength": 4000,
+      "minLength": 1,
+      "title": "Message",
+      "type": "string"
+    },
+    "mode": {
+      "$ref": "#/$defs/Mode"
+    }
+  },
+  "required": [
+    "conversation_id",
+    "client_turn_id",
+    "mode",
+    "message"
+  ],
+  "title": "TurnRequest",
+  "type": "object"
+}

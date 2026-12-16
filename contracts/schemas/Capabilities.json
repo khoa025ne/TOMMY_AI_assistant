@@ -1,0 +1,122 @@
+{
+  "$defs": {
+    "Capability": {
+      "additionalProperties": false,
+      "properties": {
+        "available": {
+          "title": "Available",
+          "type": "boolean"
+        },
+        "capability_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CapabilityId"
+            },
+            {
+              "$ref": "#/$defs/ToolName"
+            }
+          ],
+          "title": "Capability Id"
+        },
+        "configured": {
+          "title": "Configured",
+          "type": "boolean"
+        },
+        "provenance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Provenance"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "reason": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Reason",
+          "type": "string"
+        },
+        "verified": {
+          "title": "Verified",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "capability_id",
+        "configured",
+        "verified",
+        "available",
+        "reason"
+      ],
+      "title": "Capability",
+      "type": "object"
+    },
+    "CapabilityId": {
+      "enum": [
+        "model",
+        "embedding",
+        "retrieval",
+        "guide",
+        "roadguard",
+        "routing",
+        "navigation",
+        "turn",
+        "stream",
+        "lab"
+      ],
+      "title": "CapabilityId",
+      "type": "string"
+    },
+    "Provenance": {
+      "enum": [
+        "DEMO",
+        "VERIFIED"
+      ],
+      "title": "Provenance",
+      "type": "string"
+    },
+    "ToolName": {
+      "enum": [
+        "list_projects",
+        "get_project_timeline",
+        "get_pending_tasks",
+        "get_drone_missions",
+        "get_repair_status",
+        "check_action_eligibility",
+        "get_defect_details",
+        "get_field_results",
+        "get_directions",
+        "prepare_handoff",
+        "prepare_task_draft",
+        "generate_report"
+      ],
+      "title": "ToolName",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/$defs/Capability"
+      },
+      "maxItems": 32,
+      "title": "Items",
+      "type": "array"
+    },
+    "version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "title": "Capabilities",
+  "type": "object"
+}

@@ -1,0 +1,63 @@
+{
+  "$defs": {
+    "Role": {
+      "enum": [
+        "PM",
+        "SUP"
+      ],
+      "title": "Role",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "actor_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+      "title": "Actor Id",
+      "type": "string"
+    },
+    "demo": {
+      "title": "Demo",
+      "type": "boolean"
+    },
+    "developer": {
+      "default": false,
+      "title": "Developer",
+      "type": "boolean"
+    },
+    "display_name": {
+      "maxLength": 160,
+      "minLength": 1,
+      "title": "Display Name",
+      "type": "string"
+    },
+    "permitted_project_ids": {
+      "items": {
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+        "type": "string"
+      },
+      "maxItems": 1000,
+      "title": "Permitted Project Ids",
+      "type": "array"
+    },
+    "role": {
+      "$ref": "#/$defs/Role"
+    },
+    "session_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+      "title": "Session Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "actor_id",
+    "display_name",
+    "role",
+    "permitted_project_ids",
+    "session_id",
+    "demo"
+  ],
+  "title": "ActorContext",
+  "type": "object"
+}

@@ -1,0 +1,1590 @@
+{
+  "$defs": {
+    "Applicability": {
+      "enum": [
+        "CURRENT",
+        "PROPOSED",
+        "UNKNOWN"
+      ],
+      "title": "Applicability",
+      "type": "string"
+    },
+    "ApplyFilterAction": {
+      "additionalProperties": false,
+      "properties": {
+        "action_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Action Id",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/ApplyFilterData"
+        },
+        "evidence_ids": {
+          "items": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "type": "string"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "expires_at": {
+          "format": "date-time",
+          "title": "Expires At",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "scope": {
+          "$ref": "#/$defs/Scope"
+        },
+        "type": {
+          "const": "APPLY_FILTER",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action_id",
+        "label",
+        "scope",
+        "provenance",
+        "expires_at",
+        "evidence_ids",
+        "type",
+        "data"
+      ],
+      "title": "ApplyFilterAction",
+      "type": "object"
+    },
+    "ApplyFilterData": {
+      "additionalProperties": false,
+      "properties": {
+        "filter": {
+          "$ref": "#/$defs/FilterSelection"
+        },
+        "screen_id": {
+          "$ref": "#/$defs/ScreenId"
+        }
+      },
+      "required": [
+        "screen_id",
+        "filter"
+      ],
+      "title": "ApplyFilterData",
+      "type": "object"
+    },
+    "Coordinate": {
+      "additionalProperties": false,
+      "properties": {
+        "latitude": {
+          "maximum": 90,
+          "minimum": -90,
+          "title": "Latitude",
+          "type": "number"
+        },
+        "longitude": {
+          "maximum": 180,
+          "minimum": -180,
+          "title": "Longitude",
+          "type": "number"
+        }
+      },
+      "required": [
+        "latitude",
+        "longitude"
+      ],
+      "title": "Coordinate",
+      "type": "object"
+    },
+    "CopyContentAction": {
+      "additionalProperties": false,
+      "properties": {
+        "action_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Action Id",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/CopyContentData"
+        },
+        "evidence_ids": {
+          "items": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "type": "string"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "expires_at": {
+          "format": "date-time",
+          "title": "Expires At",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "scope": {
+          "$ref": "#/$defs/Scope"
+        },
+        "type": {
+          "const": "COPY_CONTENT",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action_id",
+        "label",
+        "scope",
+        "provenance",
+        "expires_at",
+        "evidence_ids",
+        "type",
+        "data"
+      ],
+      "title": "CopyContentAction",
+      "type": "object"
+    },
+    "CopyContentData": {
+      "additionalProperties": false,
+      "properties": {
+        "content": {
+          "maxLength": 4000,
+          "minLength": 1,
+          "title": "Content",
+          "type": "string"
+        }
+      },
+      "required": [
+        "content"
+      ],
+      "title": "CopyContentData",
+      "type": "object"
+    },
+    "ElementId": {
+      "enum": [
+        "work_queue",
+        "project_filter",
+        "coverage_panel",
+        "evidence_panel",
+        "status_filter"
+      ],
+      "title": "ElementId",
+      "type": "string"
+    },
+    "EntityRef": {
+      "additionalProperties": false,
+      "properties": {
+        "entity_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "entity_type": {
+          "$ref": "#/$defs/EntityType"
+        }
+      },
+      "required": [
+        "entity_type",
+        "entity_id"
+      ],
+      "title": "EntityRef",
+      "type": "object"
+    },
+    "EntityType": {
+      "enum": [
+        "project",
+        "incident",
+        "defect",
+        "survey",
+        "repair_package",
+        "field_task"
+      ],
+      "title": "EntityType",
+      "type": "string"
+    },
+    "ErrorCode": {
+      "enum": [
+        "invalid_request",
+        "unauthenticated",
+        "forbidden",
+        "not_found",
+        "conflict",
+        "stale_context",
+        "payload_too_large",
+        "unsupported",
+        "budget_exhausted",
+        "rate_limited",
+        "cancelled",
+        "unconfigured",
+        "upstream_unavailable",
+        "timeout",
+        "internal"
+      ],
+      "title": "ErrorCode",
+      "type": "string"
+    },
+    "Fact": {
+      "additionalProperties": false,
+      "properties": {
+        "evidence_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Evidence Id",
+          "type": "string"
+        },
+        "fact_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Fact Id",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "known",
+            "partial",
+            "stale",
+            "missing",
+            "unsupported"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "unit": {
+          "enum": [
+            "count",
+            "m",
+            "km",
+            "s",
+            "min",
+            "percent",
+            "ratio",
+            "status",
+            "text",
+            "bool"
+          ],
+          "title": "Unit",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "maxLength": 4000,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "maximum": 1000000000000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        }
+      },
+      "required": [
+        "fact_id",
+        "label",
+        "value",
+        "unit",
+        "state",
+        "evidence_id"
+      ],
+      "title": "Fact",
+      "type": "object"
+    },
+    "FilterSelection": {
+      "additionalProperties": false,
+      "properties": {
+        "assigned_to_me": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Assigned To Me"
+        },
+        "status_code": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Status Code"
+        }
+      },
+      "title": "FilterSelection",
+      "type": "object"
+    },
+    "FocusMapAction": {
+      "additionalProperties": false,
+      "properties": {
+        "action_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Action Id",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/FocusMapData"
+        },
+        "evidence_ids": {
+          "items": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "type": "string"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "expires_at": {
+          "format": "date-time",
+          "title": "Expires At",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "scope": {
+          "$ref": "#/$defs/Scope"
+        },
+        "type": {
+          "const": "FOCUS_MAP",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action_id",
+        "label",
+        "scope",
+        "provenance",
+        "expires_at",
+        "evidence_ids",
+        "type",
+        "data"
+      ],
+      "title": "FocusMapAction",
+      "type": "object"
+    },
+    "FocusMapData": {
+      "additionalProperties": false,
+      "properties": {
+        "center": {
+          "$ref": "#/$defs/Coordinate"
+        },
+        "screen_id": {
+          "const": "map",
+          "title": "Screen Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "screen_id",
+        "center"
+      ],
+      "title": "FocusMapData",
+      "type": "object"
+    },
+    "GuideCondition": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/GuideEvidenceKind"
+        },
+        "predicate_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Predicate Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "predicate_id",
+        "description"
+      ],
+      "title": "GuideCondition",
+      "type": "object"
+    },
+    "GuideEvidenceKind": {
+      "enum": [
+        "project_event",
+        "verified_state",
+        "demo_event"
+      ],
+      "title": "GuideEvidenceKind",
+      "type": "string"
+    },
+    "GuideStep": {
+      "additionalProperties": false,
+      "properties": {
+        "completion_criterion": {
+          "$ref": "#/$defs/GuideCondition"
+        },
+        "instruction": {
+          "maxLength": 4000,
+          "minLength": 1,
+          "title": "Instruction",
+          "type": "string"
+        },
+        "precondition": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GuideCondition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "source_ids": {
+          "items": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "type": "string"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "title": "Source Ids",
+          "type": "array"
+        },
+        "step_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Step Id",
+          "type": "string"
+        },
+        "target_action": {
+          "anyOf": [
+            {
+              "discriminator": {
+                "mapping": {
+                  "APPLY_FILTER": "#/$defs/ApplyFilterAction",
+                  "COPY_CONTENT": "#/$defs/CopyContentAction",
+                  "FOCUS_MAP": "#/$defs/FocusMapAction",
+                  "HIGHLIGHT_ELEMENT": "#/$defs/HighlightAction",
+                  "NAVIGATE": "#/$defs/NavigateAction",
+                  "OPEN_ENTITY": "#/$defs/OpenEntityAction",
+                  "PREFILL_FORM": "#/$defs/PrefillFormAction",
+                  "SHOW_REPORT": "#/$defs/ShowReportAction"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/NavigateAction"
+                },
+                {
+                  "$ref": "#/$defs/OpenEntityAction"
+                },
+                {
+                  "$ref": "#/$defs/ApplyFilterAction"
+                },
+                {
+                  "$ref": "#/$defs/HighlightAction"
+                },
+                {
+                  "$ref": "#/$defs/FocusMapAction"
+                },
+                {
+                  "$ref": "#/$defs/ShowReportAction"
+                },
+                {
+                  "$ref": "#/$defs/PrefillFormAction"
+                },
+                {
+                  "$ref": "#/$defs/CopyContentAction"
+                }
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target Action"
+        },
+        "title": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "step_id",
+        "title",
+        "instruction",
+        "completion_criterion",
+        "source_ids"
+      ],
+      "title": "GuideStep",
+      "type": "object"
+    },
+    "GuideView": {
+      "additionalProperties": false,
+      "properties": {
+        "completed_step_ids": {
+          "default": [],
+          "items": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "type": "string"
+          },
+          "maxItems": 200,
+          "title": "Completed Step Ids",
+          "type": "array"
+        },
+        "course_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Course Id",
+          "type": "string"
+        },
+        "progress_revision": {
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "title": "Progress Revision",
+          "type": "integer"
+        },
+        "step": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GuideStep"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "version": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "course_id",
+        "version",
+        "progress_revision"
+      ],
+      "title": "GuideView",
+      "type": "object"
+    },
+    "HighlightAction": {
+      "additionalProperties": false,
+      "properties": {
+        "action_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Action Id",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/HighlightData"
+        },
+        "evidence_ids": {
+          "items": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "type": "string"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "expires_at": {
+          "format": "date-time",
+          "title": "Expires At",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "scope": {
+          "$ref": "#/$defs/Scope"
+        },
+        "type": {
+          "const": "HIGHLIGHT_ELEMENT",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action_id",
+        "label",
+        "scope",
+        "provenance",
+        "expires_at",
+        "evidence_ids",
+        "type",
+        "data"
+      ],
+      "title": "HighlightAction",
+      "type": "object"
+    },
+    "HighlightData": {
+      "additionalProperties": false,
+      "properties": {
+        "element_id": {
+          "$ref": "#/$defs/ElementId"
+        },
+        "screen_id": {
+          "$ref": "#/$defs/ScreenId"
+        }
+      },
+      "required": [
+        "screen_id",
+        "element_id"
+      ],
+      "title": "HighlightData",
+      "type": "object"
+    },
+    "NavigateAction": {
+      "additionalProperties": false,
+      "properties": {
+        "action_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Action Id",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/NavigateData"
+        },
+        "evidence_ids": {
+          "items": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "type": "string"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "expires_at": {
+          "format": "date-time",
+          "title": "Expires At",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "scope": {
+          "$ref": "#/$defs/Scope"
+        },
+        "type": {
+          "const": "NAVIGATE",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action_id",
+        "label",
+        "scope",
+        "provenance",
+        "expires_at",
+        "evidence_ids",
+        "type",
+        "data"
+      ],
+      "title": "NavigateAction",
+      "type": "object"
+    },
+    "NavigateData": {
+      "additionalProperties": false,
+      "properties": {
+        "screen_id": {
+          "$ref": "#/$defs/ScreenId"
+        }
+      },
+      "required": [
+        "screen_id"
+      ],
+      "title": "NavigateData",
+      "type": "object"
+    },
+    "OpenEntityAction": {
+      "additionalProperties": false,
+      "properties": {
+        "action_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Action Id",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/OpenEntityData"
+        },
+        "evidence_ids": {
+          "items": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "type": "string"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "expires_at": {
+          "format": "date-time",
+          "title": "Expires At",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "scope": {
+          "$ref": "#/$defs/Scope"
+        },
+        "type": {
+          "const": "OPEN_ENTITY",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action_id",
+        "label",
+        "scope",
+        "provenance",
+        "expires_at",
+        "evidence_ids",
+        "type",
+        "data"
+      ],
+      "title": "OpenEntityAction",
+      "type": "object"
+    },
+    "OpenEntityData": {
+      "additionalProperties": false,
+      "properties": {
+        "entity": {
+          "$ref": "#/$defs/EntityRef"
+        },
+        "screen_id": {
+          "$ref": "#/$defs/ScreenId"
+        }
+      },
+      "required": [
+        "screen_id",
+        "entity"
+      ],
+      "title": "OpenEntityData",
+      "type": "object"
+    },
+    "PrefillFormAction": {
+      "additionalProperties": false,
+      "properties": {
+        "action_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Action Id",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/PrefillFormData"
+        },
+        "evidence_ids": {
+          "items": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "type": "string"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "expires_at": {
+          "format": "date-time",
+          "title": "Expires At",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "scope": {
+          "$ref": "#/$defs/Scope"
+        },
+        "type": {
+          "const": "PREFILL_FORM",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action_id",
+        "label",
+        "scope",
+        "provenance",
+        "expires_at",
+        "evidence_ids",
+        "type",
+        "data"
+      ],
+      "title": "PrefillFormAction",
+      "type": "object"
+    },
+    "PrefillFormData": {
+      "additionalProperties": false,
+      "properties": {
+        "draft_notes": {
+          "maxLength": 4000,
+          "minLength": 1,
+          "title": "Draft Notes",
+          "type": "string"
+        },
+        "draft_only": {
+          "const": true,
+          "title": "Draft Only",
+          "type": "boolean"
+        },
+        "draft_title": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Draft Title",
+          "type": "string"
+        },
+        "screen_id": {
+          "$ref": "#/$defs/ScreenId"
+        }
+      },
+      "required": [
+        "screen_id",
+        "draft_title",
+        "draft_notes",
+        "draft_only"
+      ],
+      "title": "PrefillFormData",
+      "type": "object"
+    },
+    "Provenance": {
+      "enum": [
+        "DEMO",
+        "VERIFIED"
+      ],
+      "title": "Provenance",
+      "type": "string"
+    },
+    "SafeError": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/ErrorCode"
+        },
+        "retryable": {
+          "title": "Retryable",
+          "type": "boolean"
+        },
+        "safe_message": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Safe Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "safe_message",
+        "retryable"
+      ],
+      "title": "SafeError",
+      "type": "object"
+    },
+    "Scope": {
+      "additionalProperties": false,
+      "properties": {
+        "conversation_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Conversation Id",
+          "type": "string"
+        },
+        "project_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Project Id"
+        },
+        "revision": {
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "title": "Revision",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "conversation_id",
+        "revision"
+      ],
+      "title": "Scope",
+      "type": "object"
+    },
+    "ScreenId": {
+      "enum": [
+        "overview",
+        "projects",
+        "timeline",
+        "alignment",
+        "incidents",
+        "ai_review",
+        "surveys",
+        "fast_track",
+        "repair_proposals",
+        "field_tasks",
+        "acceptance",
+        "map",
+        "reports"
+      ],
+      "title": "ScreenId",
+      "type": "string"
+    },
+    "ShowReportAction": {
+      "additionalProperties": false,
+      "properties": {
+        "action_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Action Id",
+          "type": "string"
+        },
+        "data": {
+          "$ref": "#/$defs/ShowReportData"
+        },
+        "evidence_ids": {
+          "items": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "type": "string"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "expires_at": {
+          "format": "date-time",
+          "title": "Expires At",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "scope": {
+          "$ref": "#/$defs/Scope"
+        },
+        "type": {
+          "const": "SHOW_REPORT",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action_id",
+        "label",
+        "scope",
+        "provenance",
+        "expires_at",
+        "evidence_ids",
+        "type",
+        "data"
+      ],
+      "title": "ShowReportAction",
+      "type": "object"
+    },
+    "ShowReportData": {
+      "additionalProperties": false,
+      "properties": {
+        "report_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Report Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "report_id"
+      ],
+      "title": "ShowReportData",
+      "type": "object"
+    },
+    "SourceCitation": {
+      "additionalProperties": false,
+      "properties": {
+        "applicability": {
+          "$ref": "#/$defs/Applicability"
+        },
+        "kind": {
+          "$ref": "#/$defs/SourceKind"
+        },
+        "locator": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Locator",
+          "type": "string"
+        },
+        "source_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Source Id",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "version": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_id",
+        "version",
+        "locator",
+        "kind",
+        "timestamp",
+        "applicability"
+      ],
+      "title": "SourceCitation",
+      "type": "object"
+    },
+    "SourceKind": {
+      "enum": [
+        "document",
+        "api",
+        "routing",
+        "fixture"
+      ],
+      "title": "SourceKind",
+      "type": "string"
+    },
+    "StreamDone": {
+      "additionalProperties": false,
+      "properties": {
+        "event": {
+          "const": "done",
+          "title": "Event",
+          "type": "string"
+        },
+        "turn_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Turn Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "event",
+        "turn_id"
+      ],
+      "title": "StreamDone",
+      "type": "object"
+    },
+    "StreamError": {
+      "additionalProperties": false,
+      "properties": {
+        "error": {
+          "$ref": "#/$defs/SafeError"
+        },
+        "event": {
+          "const": "error",
+          "title": "Event",
+          "type": "string"
+        }
+      },
+      "required": [
+        "event",
+        "error"
+      ],
+      "title": "StreamError",
+      "type": "object"
+    },
+    "StreamFinal": {
+      "additionalProperties": false,
+      "properties": {
+        "event": {
+          "const": "final",
+          "title": "Event",
+          "type": "string"
+        },
+        "response": {
+          "$ref": "#/$defs/TurnResponse"
+        }
+      },
+      "required": [
+        "event",
+        "response"
+      ],
+      "title": "StreamFinal",
+      "type": "object"
+    },
+    "StreamProgress": {
+      "additionalProperties": false,
+      "properties": {
+        "event": {
+          "const": "progress",
+          "title": "Event",
+          "type": "string"
+        },
+        "stage": {
+          "enum": [
+            "context",
+            "retrieval",
+            "model",
+            "tool",
+            "validation"
+          ],
+          "title": "Stage",
+          "type": "string"
+        }
+      },
+      "required": [
+        "event",
+        "stage"
+      ],
+      "title": "StreamProgress",
+      "type": "object"
+    },
+    "StreamStart": {
+      "additionalProperties": false,
+      "properties": {
+        "event": {
+          "const": "start",
+          "title": "Event",
+          "type": "string"
+        },
+        "turn_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Turn Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "event",
+        "turn_id"
+      ],
+      "title": "StreamStart",
+      "type": "object"
+    },
+    "TurnResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "actions": {
+          "default": [],
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "APPLY_FILTER": "#/$defs/ApplyFilterAction",
+                "COPY_CONTENT": "#/$defs/CopyContentAction",
+                "FOCUS_MAP": "#/$defs/FocusMapAction",
+                "HIGHLIGHT_ELEMENT": "#/$defs/HighlightAction",
+                "NAVIGATE": "#/$defs/NavigateAction",
+                "OPEN_ENTITY": "#/$defs/OpenEntityAction",
+                "PREFILL_FORM": "#/$defs/PrefillFormAction",
+                "SHOW_REPORT": "#/$defs/ShowReportAction"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/NavigateAction"
+              },
+              {
+                "$ref": "#/$defs/OpenEntityAction"
+              },
+              {
+                "$ref": "#/$defs/ApplyFilterAction"
+              },
+              {
+                "$ref": "#/$defs/HighlightAction"
+              },
+              {
+                "$ref": "#/$defs/FocusMapAction"
+              },
+              {
+                "$ref": "#/$defs/ShowReportAction"
+              },
+              {
+                "$ref": "#/$defs/PrefillFormAction"
+              },
+              {
+                "$ref": "#/$defs/CopyContentAction"
+              }
+            ]
+          },
+          "maxItems": 8,
+          "title": "Actions",
+          "type": "array"
+        },
+        "as_of": {
+          "format": "date-time",
+          "title": "As Of",
+          "type": "string"
+        },
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SafeError"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "facts": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Fact"
+          },
+          "maxItems": 40,
+          "title": "Facts",
+          "type": "array"
+        },
+        "guide": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GuideView"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "message": {
+          "maxLength": 4000,
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        },
+        "scope": {
+          "$ref": "#/$defs/Scope"
+        },
+        "sources": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/SourceCitation"
+          },
+          "maxItems": 30,
+          "title": "Sources",
+          "type": "array"
+        },
+        "status": {
+          "$ref": "#/$defs/TurnStatus"
+        },
+        "trace_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Trace Id",
+          "type": "string"
+        },
+        "turn_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Turn Id",
+          "type": "string"
+        },
+        "usage": {
+          "$ref": "#/$defs/Usage"
+        },
+        "warnings": {
+          "default": [],
+          "items": {
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 10,
+          "title": "Warnings",
+          "type": "array"
+        }
+      },
+      "required": [
+        "turn_id",
+        "status",
+        "message",
+        "scope",
+        "provenance",
+        "usage",
+        "trace_id",
+        "as_of"
+      ],
+      "title": "TurnResponse",
+      "type": "object"
+    },
+    "TurnStatus": {
+      "enum": [
+        "ok",
+        "partial",
+        "clarification",
+        "unsupported",
+        "error",
+        "cancelled"
+      ],
+      "title": "TurnStatus",
+      "type": "string"
+    },
+    "Usage": {
+      "additionalProperties": false,
+      "properties": {
+        "cache_hits": {
+          "default": 0,
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "title": "Cache Hits",
+          "type": "integer"
+        },
+        "embedding_calls": {
+          "default": 0,
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "title": "Embedding Calls",
+          "type": "integer"
+        },
+        "estimated_vnd": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Estimated Vnd"
+        },
+        "input_tokens": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Input Tokens"
+        },
+        "latency_ms": {
+          "default": 0,
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "title": "Latency Ms",
+          "type": "integer"
+        },
+        "model_attempts": {
+          "default": 0,
+          "maximum": 3,
+          "minimum": 0,
+          "title": "Model Attempts",
+          "type": "integer"
+        },
+        "model_failures": {
+          "default": 0,
+          "maximum": 3,
+          "minimum": 0,
+          "title": "Model Failures",
+          "type": "integer"
+        },
+        "model_successes": {
+          "default": 0,
+          "maximum": 3,
+          "minimum": 0,
+          "title": "Model Successes",
+          "type": "integer"
+        },
+        "output_tokens": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Output Tokens"
+        },
+        "pricing_version": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pricing Version"
+        },
+        "reported_vnd": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reported Vnd"
+        },
+        "retrieval_calls": {
+          "default": 0,
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "title": "Retrieval Calls",
+          "type": "integer"
+        },
+        "roadguard_calls": {
+          "default": 0,
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "title": "Roadguard Calls",
+          "type": "integer"
+        },
+        "routing_calls": {
+          "default": 0,
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "title": "Routing Calls",
+          "type": "integer"
+        },
+        "tool_calls": {
+          "default": 0,
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "title": "Tool Calls",
+          "type": "integer"
+        }
+      },
+      "title": "Usage",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "discriminator": {
+    "mapping": {
+      "done": "#/$defs/StreamDone",
+      "error": "#/$defs/StreamError",
+      "final": "#/$defs/StreamFinal",
+      "progress": "#/$defs/StreamProgress",
+      "start": "#/$defs/StreamStart"
+    },
+    "propertyName": "event"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/StreamStart"
+    },
+    {
+      "$ref": "#/$defs/StreamProgress"
+    },
+    {
+      "$ref": "#/$defs/StreamFinal"
+    },
+    {
+      "$ref": "#/$defs/StreamError"
+    },
+    {
+      "$ref": "#/$defs/StreamDone"
+    }
+  ]
+}

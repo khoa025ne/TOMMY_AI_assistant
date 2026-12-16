@@ -1,0 +1,255 @@
+{
+  "$defs": {
+    "Applicability": {
+      "enum": [
+        "CURRENT",
+        "PROPOSED",
+        "UNKNOWN"
+      ],
+      "title": "Applicability",
+      "type": "string"
+    },
+    "Coordinate": {
+      "additionalProperties": false,
+      "properties": {
+        "latitude": {
+          "maximum": 90,
+          "minimum": -90,
+          "title": "Latitude",
+          "type": "number"
+        },
+        "longitude": {
+          "maximum": 180,
+          "minimum": -180,
+          "title": "Longitude",
+          "type": "number"
+        }
+      },
+      "required": [
+        "latitude",
+        "longitude"
+      ],
+      "title": "Coordinate",
+      "type": "object"
+    },
+    "ErrorCode": {
+      "enum": [
+        "invalid_request",
+        "unauthenticated",
+        "forbidden",
+        "not_found",
+        "conflict",
+        "stale_context",
+        "payload_too_large",
+        "unsupported",
+        "budget_exhausted",
+        "rate_limited",
+        "cancelled",
+        "unconfigured",
+        "upstream_unavailable",
+        "timeout",
+        "internal"
+      ],
+      "title": "ErrorCode",
+      "type": "string"
+    },
+    "OperationStatus": {
+      "enum": [
+        "success",
+        "partial",
+        "unavailable",
+        "forbidden",
+        "error"
+      ],
+      "title": "OperationStatus",
+      "type": "string"
+    },
+    "Provenance": {
+      "enum": [
+        "DEMO",
+        "VERIFIED"
+      ],
+      "title": "Provenance",
+      "type": "string"
+    },
+    "SafeError": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/ErrorCode"
+        },
+        "retryable": {
+          "title": "Retryable",
+          "type": "boolean"
+        },
+        "safe_message": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Safe Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "safe_message",
+        "retryable"
+      ],
+      "title": "SafeError",
+      "type": "object"
+    },
+    "SourceCitation": {
+      "additionalProperties": false,
+      "properties": {
+        "applicability": {
+          "$ref": "#/$defs/Applicability"
+        },
+        "kind": {
+          "$ref": "#/$defs/SourceKind"
+        },
+        "locator": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Locator",
+          "type": "string"
+        },
+        "source_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Source Id",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "version": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source_id",
+        "version",
+        "locator",
+        "kind",
+        "timestamp",
+        "applicability"
+      ],
+      "title": "SourceCitation",
+      "type": "object"
+    },
+    "SourceKind": {
+      "enum": [
+        "document",
+        "api",
+        "routing",
+        "fixture"
+      ],
+      "title": "SourceKind",
+      "type": "string"
+    },
+    "TravelMode": {
+      "enum": [
+        "walk",
+        "car",
+        "motorcycle"
+      ],
+      "title": "TravelMode",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "as_of": {
+      "format": "date-time",
+      "title": "As Of",
+      "type": "string"
+    },
+    "distance_m": {
+      "anyOf": [
+        {
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Distance M"
+    },
+    "error": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SafeError"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "eta_s": {
+      "anyOf": [
+        {
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Eta S"
+    },
+    "geometry": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Coordinate"
+      },
+      "maxItems": 2000,
+      "title": "Geometry",
+      "type": "array"
+    },
+    "provenance": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Provenance"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "source": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SourceCitation"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "status": {
+      "$ref": "#/$defs/OperationStatus"
+    },
+    "travel_mode": {
+      "$ref": "#/$defs/TravelMode"
+    }
+  },
+  "required": [
+    "status",
+    "travel_mode",
+    "as_of"
+  ],
+  "title": "RoutingResult",
+  "type": "object"
+}

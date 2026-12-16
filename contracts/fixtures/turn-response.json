@@ -1,0 +1,54 @@
+{
+  "turn_id": "demo-turn-result",
+  "status": "ok",
+  "message": "Đây là dữ liệu minh họa DEMO.",
+  "scope": {
+    "conversation_id": "demo-conversation",
+    "project_id": "demo-project",
+    "revision": 1
+  },
+  "provenance": "DEMO",
+  "sources": [
+    {
+      "source_id": "demo-source",
+      "version": "v1",
+      "locator": "fixture:one",
+      "kind": "fixture",
+      "timestamp": "2026-12-16T00:00:00Z",
+      "applicability": "CURRENT"
+    }
+  ],
+  "facts": [
+    {
+      "fact_id": "demo-fact",
+      "label": "Số hồ sơ đã xác minh",
+      "value": 0,
+      "unit": "count",
+      "state": "known",
+      "evidence_id": "demo-source"
+    }
+  ],
+  "actions": [
+    {
+      "action_id": "demo-action",
+      "label": "Mở tổng quan",
+      "scope": {
+        "conversation_id": "demo-conversation",
+        "project_id": "demo-project",
+        "revision": 1
+      },
+      "provenance": "DEMO",
+      "expires_at": "2099-01-01T00:00:00Z",
+      "evidence_ids": [
+        "demo-source"
+      ],
+      "type": "NAVIGATE",
+      "data": {
+        "screen_id": "overview"
+      }
+    }
+  ],
+  "usage": {},
+  "trace_id": "demo-trace",
+  "as_of": "2026-12-16T00:00:00Z"
+}

@@ -1,0 +1,1124 @@
+{
+  "$defs": {
+    "ActionEligibilityCall": {
+      "additionalProperties": false,
+      "properties": {
+        "arguments": {
+          "$ref": "#/$defs/EligibilityArgs"
+        },
+        "call_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Call Id",
+          "type": "string"
+        },
+        "context_revision": {
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "title": "Context Revision",
+          "type": "integer"
+        },
+        "name": {
+          "const": "check_action_eligibility",
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "call_id",
+        "context_revision",
+        "name",
+        "arguments"
+      ],
+      "title": "ActionEligibilityCall",
+      "type": "object"
+    },
+    "Coordinate": {
+      "additionalProperties": false,
+      "properties": {
+        "latitude": {
+          "maximum": 90,
+          "minimum": -90,
+          "title": "Latitude",
+          "type": "number"
+        },
+        "longitude": {
+          "maximum": 180,
+          "minimum": -180,
+          "title": "Longitude",
+          "type": "number"
+        }
+      },
+      "required": [
+        "latitude",
+        "longitude"
+      ],
+      "title": "Coordinate",
+      "type": "object"
+    },
+    "DefectArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "defect_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Defect Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "defect_id"
+      ],
+      "title": "DefectArgs",
+      "type": "object"
+    },
+    "DefectDetailsCall": {
+      "additionalProperties": false,
+      "properties": {
+        "arguments": {
+          "$ref": "#/$defs/DefectArgs"
+        },
+        "call_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Call Id",
+          "type": "string"
+        },
+        "context_revision": {
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "title": "Context Revision",
+          "type": "integer"
+        },
+        "name": {
+          "const": "get_defect_details",
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "call_id",
+        "context_revision",
+        "name",
+        "arguments"
+      ],
+      "title": "DefectDetailsCall",
+      "type": "object"
+    },
+    "DirectionsCall": {
+      "additionalProperties": false,
+      "properties": {
+        "arguments": {
+          "$ref": "#/$defs/RoutingQuery"
+        },
+        "call_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Call Id",
+          "type": "string"
+        },
+        "context_revision": {
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "title": "Context Revision",
+          "type": "integer"
+        },
+        "name": {
+          "const": "get_directions",
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "call_id",
+        "context_revision",
+        "name",
+        "arguments"
+      ],
+      "title": "DirectionsCall",
+      "type": "object"
+    },
+    "DroneMissionsCall": {
+      "additionalProperties": false,
+      "properties": {
+        "arguments": {
+          "$ref": "#/$defs/ListArgs"
+        },
+        "call_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Call Id",
+          "type": "string"
+        },
+        "context_revision": {
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "title": "Context Revision",
+          "type": "integer"
+        },
+        "name": {
+          "const": "get_drone_missions",
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "call_id",
+        "context_revision",
+        "name",
+        "arguments"
+      ],
+      "title": "DroneMissionsCall",
+      "type": "object"
+    },
+    "EligibilityArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "criterion": {
+          "enum": [
+            "fast_track",
+            "normal_approval",
+            "normal_acceptance"
+          ],
+          "title": "Criterion",
+          "type": "string"
+        },
+        "entity": {
+          "$ref": "#/$defs/EntityRef"
+        }
+      },
+      "required": [
+        "entity",
+        "criterion"
+      ],
+      "title": "EligibilityArgs",
+      "type": "object"
+    },
+    "EntityRef": {
+      "additionalProperties": false,
+      "properties": {
+        "entity_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "entity_type": {
+          "$ref": "#/$defs/EntityType"
+        }
+      },
+      "required": [
+        "entity_type",
+        "entity_id"
+      ],
+      "title": "EntityRef",
+      "type": "object"
+    },
+    "EntityType": {
+      "enum": [
+        "project",
+        "incident",
+        "defect",
+        "survey",
+        "repair_package",
+        "field_task"
+      ],
+      "title": "EntityType",
+      "type": "string"
+    },
+    "ErrorCode": {
+      "enum": [
+        "invalid_request",
+        "unauthenticated",
+        "forbidden",
+        "not_found",
+        "conflict",
+        "stale_context",
+        "payload_too_large",
+        "unsupported",
+        "budget_exhausted",
+        "rate_limited",
+        "cancelled",
+        "unconfigured",
+        "upstream_unavailable",
+        "timeout",
+        "internal"
+      ],
+      "title": "ErrorCode",
+      "type": "string"
+    },
+    "FieldArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "cursor": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_-]{1,512}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cursor"
+        },
+        "limit": {
+          "default": 20,
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Limit",
+          "type": "integer"
+        },
+        "task_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Task Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "task_id"
+      ],
+      "title": "FieldArgs",
+      "type": "object"
+    },
+    "FieldResultsCall": {
+      "additionalProperties": false,
+      "properties": {
+        "arguments": {
+          "$ref": "#/$defs/FieldArgs"
+        },
+        "call_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Call Id",
+          "type": "string"
+        },
+        "context_revision": {
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "title": "Context Revision",
+          "type": "integer"
+        },
+        "name": {
+          "const": "get_field_results",
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "call_id",
+        "context_revision",
+        "name",
+        "arguments"
+      ],
+      "title": "FieldResultsCall",
+      "type": "object"
+    },
+    "FilterSelection": {
+      "additionalProperties": false,
+      "properties": {
+        "assigned_to_me": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Assigned To Me"
+        },
+        "status_code": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Status Code"
+        }
+      },
+      "title": "FilterSelection",
+      "type": "object"
+    },
+    "FinishReason": {
+      "enum": [
+        "complete",
+        "tool_calls",
+        "length",
+        "unavailable",
+        "error",
+        "cancelled"
+      ],
+      "title": "FinishReason",
+      "type": "string"
+    },
+    "HandoffArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "entity": {
+          "$ref": "#/$defs/EntityRef"
+        },
+        "recipient_label": {
+          "anyOf": [
+            {
+              "maxLength": 160,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Recipient Label"
+        },
+        "route_evidence_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Route Evidence Id"
+        }
+      },
+      "required": [
+        "entity"
+      ],
+      "title": "HandoffArgs",
+      "type": "object"
+    },
+    "HandoffCall": {
+      "additionalProperties": false,
+      "properties": {
+        "arguments": {
+          "$ref": "#/$defs/HandoffArgs"
+        },
+        "call_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Call Id",
+          "type": "string"
+        },
+        "context_revision": {
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "title": "Context Revision",
+          "type": "integer"
+        },
+        "name": {
+          "const": "prepare_handoff",
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "call_id",
+        "context_revision",
+        "name",
+        "arguments"
+      ],
+      "title": "HandoffCall",
+      "type": "object"
+    },
+    "ListArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "cursor": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_-]{1,512}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cursor"
+        },
+        "limit": {
+          "default": 20,
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Limit",
+          "type": "integer"
+        }
+      },
+      "title": "ListArgs",
+      "type": "object"
+    },
+    "ListProjectsCall": {
+      "additionalProperties": false,
+      "properties": {
+        "arguments": {
+          "$ref": "#/$defs/ListArgs"
+        },
+        "call_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Call Id",
+          "type": "string"
+        },
+        "context_revision": {
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "title": "Context Revision",
+          "type": "integer"
+        },
+        "name": {
+          "const": "list_projects",
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "call_id",
+        "context_revision",
+        "name",
+        "arguments"
+      ],
+      "title": "ListProjectsCall",
+      "type": "object"
+    },
+    "PendingTasksCall": {
+      "additionalProperties": false,
+      "properties": {
+        "arguments": {
+          "$ref": "#/$defs/QueueArgs"
+        },
+        "call_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Call Id",
+          "type": "string"
+        },
+        "context_revision": {
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "title": "Context Revision",
+          "type": "integer"
+        },
+        "name": {
+          "const": "get_pending_tasks",
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "call_id",
+        "context_revision",
+        "name",
+        "arguments"
+      ],
+      "title": "PendingTasksCall",
+      "type": "object"
+    },
+    "ProjectTimelineCall": {
+      "additionalProperties": false,
+      "properties": {
+        "arguments": {
+          "$ref": "#/$defs/ListArgs"
+        },
+        "call_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Call Id",
+          "type": "string"
+        },
+        "context_revision": {
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "title": "Context Revision",
+          "type": "integer"
+        },
+        "name": {
+          "const": "get_project_timeline",
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "call_id",
+        "context_revision",
+        "name",
+        "arguments"
+      ],
+      "title": "ProjectTimelineCall",
+      "type": "object"
+    },
+    "QueueArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "cursor": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_-]{1,512}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cursor"
+        },
+        "filter": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FilterSelection"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "limit": {
+          "default": 20,
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Limit",
+          "type": "integer"
+        }
+      },
+      "title": "QueueArgs",
+      "type": "object"
+    },
+    "RepairArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "cursor": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_-]{1,512}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cursor"
+        },
+        "limit": {
+          "default": 20,
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Limit",
+          "type": "integer"
+        },
+        "package_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Package Id"
+        }
+      },
+      "title": "RepairArgs",
+      "type": "object"
+    },
+    "RepairStatusCall": {
+      "additionalProperties": false,
+      "properties": {
+        "arguments": {
+          "$ref": "#/$defs/RepairArgs"
+        },
+        "call_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Call Id",
+          "type": "string"
+        },
+        "context_revision": {
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "title": "Context Revision",
+          "type": "integer"
+        },
+        "name": {
+          "const": "get_repair_status",
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "call_id",
+        "context_revision",
+        "name",
+        "arguments"
+      ],
+      "title": "RepairStatusCall",
+      "type": "object"
+    },
+    "ReportArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "cursor": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_-]{1,512}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cursor"
+        },
+        "limit": {
+          "default": 20,
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Limit",
+          "type": "integer"
+        },
+        "report_kind": {
+          "enum": [
+            "progress",
+            "queue",
+            "coverage",
+            "acceptance"
+          ],
+          "title": "Report Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "report_kind"
+      ],
+      "title": "ReportArgs",
+      "type": "object"
+    },
+    "ReportCall": {
+      "additionalProperties": false,
+      "properties": {
+        "arguments": {
+          "$ref": "#/$defs/ReportArgs"
+        },
+        "call_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Call Id",
+          "type": "string"
+        },
+        "context_revision": {
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "title": "Context Revision",
+          "type": "integer"
+        },
+        "name": {
+          "const": "generate_report",
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "call_id",
+        "context_revision",
+        "name",
+        "arguments"
+      ],
+      "title": "ReportCall",
+      "type": "object"
+    },
+    "RoutingQuery": {
+      "additionalProperties": false,
+      "properties": {
+        "destination": {
+          "$ref": "#/$defs/Coordinate"
+        },
+        "origin": {
+          "$ref": "#/$defs/Coordinate"
+        },
+        "preference": {
+          "enum": [
+            "shortest",
+            "fastest"
+          ],
+          "title": "Preference",
+          "type": "string"
+        },
+        "travel_mode": {
+          "$ref": "#/$defs/TravelMode"
+        }
+      },
+      "required": [
+        "origin",
+        "destination",
+        "travel_mode",
+        "preference"
+      ],
+      "title": "RoutingQuery",
+      "type": "object"
+    },
+    "SafeError": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/ErrorCode"
+        },
+        "retryable": {
+          "title": "Retryable",
+          "type": "boolean"
+        },
+        "safe_message": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Safe Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "safe_message",
+        "retryable"
+      ],
+      "title": "SafeError",
+      "type": "object"
+    },
+    "TaskDraftArgs": {
+      "additionalProperties": false,
+      "properties": {
+        "entity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EntityRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "maxLength": 4000,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Notes"
+        },
+        "title": {
+          "maxLength": 160,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "title": "TaskDraftArgs",
+      "type": "object"
+    },
+    "TaskDraftCall": {
+      "additionalProperties": false,
+      "properties": {
+        "arguments": {
+          "$ref": "#/$defs/TaskDraftArgs"
+        },
+        "call_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+          "title": "Call Id",
+          "type": "string"
+        },
+        "context_revision": {
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "title": "Context Revision",
+          "type": "integer"
+        },
+        "name": {
+          "const": "prepare_task_draft",
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "call_id",
+        "context_revision",
+        "name",
+        "arguments"
+      ],
+      "title": "TaskDraftCall",
+      "type": "object"
+    },
+    "TravelMode": {
+      "enum": [
+        "walk",
+        "car",
+        "motorcycle"
+      ],
+      "title": "TravelMode",
+      "type": "string"
+    },
+    "Usage": {
+      "additionalProperties": false,
+      "properties": {
+        "cache_hits": {
+          "default": 0,
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "title": "Cache Hits",
+          "type": "integer"
+        },
+        "embedding_calls": {
+          "default": 0,
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "title": "Embedding Calls",
+          "type": "integer"
+        },
+        "estimated_vnd": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Estimated Vnd"
+        },
+        "input_tokens": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Input Tokens"
+        },
+        "latency_ms": {
+          "default": 0,
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "title": "Latency Ms",
+          "type": "integer"
+        },
+        "model_attempts": {
+          "default": 0,
+          "maximum": 3,
+          "minimum": 0,
+          "title": "Model Attempts",
+          "type": "integer"
+        },
+        "model_failures": {
+          "default": 0,
+          "maximum": 3,
+          "minimum": 0,
+          "title": "Model Failures",
+          "type": "integer"
+        },
+        "model_successes": {
+          "default": 0,
+          "maximum": 3,
+          "minimum": 0,
+          "title": "Model Successes",
+          "type": "integer"
+        },
+        "output_tokens": {
+          "anyOf": [
+            {
+              "maximum": 1000000000000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Output Tokens"
+        },
+        "pricing_version": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pricing Version"
+        },
+        "reported_vnd": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reported Vnd"
+        },
+        "retrieval_calls": {
+          "default": 0,
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "title": "Retrieval Calls",
+          "type": "integer"
+        },
+        "roadguard_calls": {
+          "default": 0,
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "title": "Roadguard Calls",
+          "type": "integer"
+        },
+        "routing_calls": {
+          "default": 0,
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "title": "Routing Calls",
+          "type": "integer"
+        },
+        "tool_calls": {
+          "default": 0,
+          "maximum": 1000000000000,
+          "minimum": 0,
+          "title": "Tool Calls",
+          "type": "integer"
+        }
+      },
+      "title": "Usage",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "error": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SafeError"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "finish": {
+      "$ref": "#/$defs/FinishReason"
+    },
+    "text": {
+      "anyOf": [
+        {
+          "maxLength": 4000,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Text"
+    },
+    "tool_calls": {
+      "default": [],
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "check_action_eligibility": "#/$defs/ActionEligibilityCall",
+            "generate_report": "#/$defs/ReportCall",
+            "get_defect_details": "#/$defs/DefectDetailsCall",
+            "get_directions": "#/$defs/DirectionsCall",
+            "get_drone_missions": "#/$defs/DroneMissionsCall",
+            "get_field_results": "#/$defs/FieldResultsCall",
+            "get_pending_tasks": "#/$defs/PendingTasksCall",
+            "get_project_timeline": "#/$defs/ProjectTimelineCall",
+            "get_repair_status": "#/$defs/RepairStatusCall",
+            "list_projects": "#/$defs/ListProjectsCall",
+            "prepare_handoff": "#/$defs/HandoffCall",
+            "prepare_task_draft": "#/$defs/TaskDraftCall"
+          },
+          "propertyName": "name"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/ListProjectsCall"
+          },
+          {
+            "$ref": "#/$defs/ProjectTimelineCall"
+          },
+          {
+            "$ref": "#/$defs/PendingTasksCall"
+          },
+          {
+            "$ref": "#/$defs/DroneMissionsCall"
+          },
+          {
+            "$ref": "#/$defs/RepairStatusCall"
+          },
+          {
+            "$ref": "#/$defs/ActionEligibilityCall"
+          },
+          {
+            "$ref": "#/$defs/DefectDetailsCall"
+          },
+          {
+            "$ref": "#/$defs/FieldResultsCall"
+          },
+          {
+            "$ref": "#/$defs/DirectionsCall"
+          },
+          {
+            "$ref": "#/$defs/HandoffCall"
+          },
+          {
+            "$ref": "#/$defs/TaskDraftCall"
+          },
+          {
+            "$ref": "#/$defs/ReportCall"
+          }
+        ]
+      },
+      "maxItems": 8,
+      "title": "Tool Calls",
+      "type": "array"
+    },
+    "usage": {
+      "$ref": "#/$defs/Usage"
+    }
+  },
+  "required": [
+    "finish",
+    "usage"
+  ],
+  "title": "ModelResult",
+  "type": "object"
+}

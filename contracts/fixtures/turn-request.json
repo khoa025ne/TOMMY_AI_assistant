@@ -1,0 +1,11 @@
+{
+  "conversation_id": "demo-conversation",
+  "client_turn_id": "demo-turn-1",
+  "mode": "assistant",
+  "message": "Mở tổng quan dự án demo",
+  "context": {
+    "project_id": "demo-project",
+    "screen_id": "projects",
+    "revision": 1
+  }
+}

@@ -1,0 +1,49 @@
+version: 1
+baseline: tommy-local-baseline-v1
+shared_owner: setup_or_07_integration
+shared_exact:
+  - src/tommy/core/__init__.py
+  - src/tommy/knowledge/__init__.py
+  - src/tommy/intelligence/__init__.py
+  - src/tommy/tools/__init__.py
+  - src/tommy/evaluation/__init__.py
+lanes:
+  01-core:
+    - "src/tommy/core/**"
+    - "tests/core/**"
+    - "migrations/core/**"
+    - "docs/handoffs/01-*"
+    - "docs/plans/01-*"
+  02-knowledge:
+    - "src/tommy/knowledge/**"
+    - "knowledge/**"
+    - "scripts/knowledge/**"
+    - "tests/knowledge/**"
+    - "docs/handoffs/02-*"
+    - "docs/plans/02-*"
+  03-intelligence:
+    - "src/tommy/intelligence/**"
+    - "intelligence/**"
+    - "tests/intelligence/**"
+    - "docs/handoffs/03-*"
+    - "docs/plans/03-*"
+  04-tools:
+    - "src/tommy/tools/**"
+    - "integrations/**"
+    - "tests/tools/**"
+    - "docs/handoffs/04-*"
+    - "docs/plans/04-*"
+  05-ui:
+    - "ui/src/**"
+    - "ui/tests/**"
+    - "ui/public/**"
+    - "docs/handoffs/05-*"
+    - "docs/plans/05-*"
+  06-evaluation:
+    - "src/tommy/evaluation/**"
+    - "evaluations/**"
+    - "tests/acceptance/**"
+    - "tests/security/**"
+    - "scripts/evaluation/**"
+    - "docs/handoffs/06-*"
+    - "docs/plans/06-*"

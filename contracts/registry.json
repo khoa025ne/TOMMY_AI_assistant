@@ -1,0 +1,49 @@
+{
+  "actions": [
+    "NAVIGATE",
+    "OPEN_ENTITY",
+    "APPLY_FILTER",
+    "HIGHLIGHT_ELEMENT",
+    "FOCUS_MAP",
+    "SHOW_REPORT",
+    "PREFILL_FORM",
+    "COPY_CONTENT"
+  ],
+  "elements": [
+    "work_queue",
+    "project_filter",
+    "coverage_panel",
+    "evidence_panel",
+    "status_filter"
+  ],
+  "screens": [
+    "overview",
+    "projects",
+    "timeline",
+    "alignment",
+    "incidents",
+    "ai_review",
+    "surveys",
+    "fast_track",
+    "repair_proposals",
+    "field_tasks",
+    "acceptance",
+    "map",
+    "reports"
+  ],
+  "tools": [
+    "list_projects",
+    "get_project_timeline",
+    "get_pending_tasks",
+    "get_drone_missions",
+    "get_repair_status",
+    "check_action_eligibility",
+    "get_defect_details",
+    "get_field_results",
+    "get_directions",
+    "prepare_handoff",
+    "prepare_task_draft",
+    "generate_report"
+  ],
+  "version": "1.0.0"
+}
