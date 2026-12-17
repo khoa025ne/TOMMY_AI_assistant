@@ -127,7 +127,7 @@ for item in manifest.get("databases", []):
     if actual_hash != item["sha256"]:
         print(f"CHECKSUM MISMATCH for {fname}", file=sys.stderr)
         sys.exit(1)
-    con = sqlite3.connect(f"file:{src}?mode=ro", uri=True)
+    con = sqlite3.connect(f"file:{src}?mode=ro&immutable=1", uri=True)
     try:
         chk = con.execute("PRAGMA integrity_check").fetchone()[0]
     finally:
