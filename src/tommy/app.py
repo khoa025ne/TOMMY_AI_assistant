@@ -538,6 +538,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         """Capability-aware readiness probe (zero paid AI calls, zero secret leaks)."""
         storage_dir = runtime.settings.storage_dir
         storage_ok = storage_dir.is_dir() and os.access(storage_dir, os.W_OK)
+        restore_journal_pending = (storage_dir / "restore.journal.json").is_file()
         usable_key, cred_source, _ = runtime.ai_executor.credential_status()
         kb_approved = False
         try:
@@ -546,7 +547,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         except Exception:
             kb_approved = False
 
-        if not storage_ok:
+        if not storage_ok or restore_journal_pending:
             overall = "BLOCKED"
             http_status = 503
         elif (runtime.settings.model_live_approved and not usable_key) or not kb_approved:
@@ -562,6 +563,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "integration_profile": runtime.settings.profile.value,
             "capabilities": {
                 "storage_writable": storage_ok,
+                "restore_journal_pending": restore_journal_pending,
                 "be_configured": bool(runtime.settings.be_base_url),
                 "knowledge_approved": kb_approved,
                 "demo_knowledge_blocked": runtime.settings.deploy_profile == DeployProfile.SERVER or not runtime.settings.demo_enabled,
@@ -573,6 +575,82 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             },
         }
         return JSONResponse(body, status_code=http_status)
+
+    def _verify_internal_sso_secret(request: Request) -> None:
+        import hmac as _hmac
+        from pathlib import Path as _Path
+
+        expected = ""
+        secret_file = os.environ.get("TOMMY_INTERNAL_SSO_SECRET_FILE", "").strip()
+        if secret_file:
+            p = _Path(secret_file)
+            if p.is_file():
+                expected = p.read_text(encoding="utf-8").strip()
+        if not expected:
+            expected = os.environ.get("TOMMY_INTERNAL_SSO_SECRET", "").strip()
+        if not expected:
+            refuse(503, ErrorCode.UNCONFIGURED, "Kênh SSO nội bộ chưa được cấu hình bí mật xác thực.")
+        provided = (request.headers.get("X-Tommy-Internal-Secret") or "").strip()
+        if not provided or not _hmac.compare_digest(provided, expected):
+            refuse(401, ErrorCode.UNAUTHENTICATED, "Xác thực kênh SSO nội bộ không hợp lệ.")
+
+    @app.post("/v1/internal/sso/sessions", include_in_schema=False)
+    async def internal_sso_register(
+        payload: dict[str, object],
+        request: Request,
+        runtime: Runtime,
+    ) -> dict[str, object]:
+        """Server-to-server SSO session registration adapter for RoadGuard BE (never exposed publicly)."""
+        from datetime import UTC as _UTC, datetime as _dt, timedelta as _td
+
+        _verify_internal_sso_secret(request)
+        if bool(payload.get("must_change_password")):
+            refuse(403, ErrorCode.FORBIDDEN, "Tài khoản cần đổi mật khẩu trên RoadGuard trước khi dùng Tommy.")
+        raw_projects = payload.get("projects")
+        if not isinstance(raw_projects, list):
+            raw_projects = []
+        try:
+            rec = runtime.live_gateway.register_delegated_session(
+                actor_id=str(payload.get("actor_id") or ""),
+                display_name=str(payload.get("display_name") or ""),
+                raw_role=payload.get("role"),
+                projects=[p for p in raw_projects if isinstance(p, dict)],
+                delegated_access_token=str(payload.get("delegated_access_token") or ""),
+                selected_project_id=(str(payload["selected_project_id"]) if payload.get("selected_project_id") else None),
+            )
+        except LiveBEError as exc:
+            _raise_live(exc)
+        ttl_sec = max(60, min(3600, int(payload.get("ttl_seconds") or 900)))
+        expires_at = (_dt.now(_UTC) + _td(seconds=ttl_sec)).isoformat()
+        projects = [{"projectId": pid, "name": pname} for pid, pname in rec.permitted_projects.items()]
+        used = runtime.actor_quota.count_today(rec.actor_id)
+        return {
+            "status": "authenticated",
+            "session_token": rec.opaque_token,
+            "display_name": rec.display_name,
+            "role": rec.role.value,
+            "projects": projects,
+            "selected_project_id": rec.selected_project_id,
+            "expires_at": expires_at,
+            "quota": {
+                "used_today": used,
+                "daily_limit": runtime.actor_quota.daily_limit,
+                "remaining": max(0, runtime.actor_quota.daily_limit - used),
+            },
+        }
+
+    @app.post("/v1/internal/sso/sessions/revoke", include_in_schema=False)
+    async def internal_sso_revoke(
+        payload: dict[str, object],
+        request: Request,
+        runtime: Runtime,
+    ) -> dict[str, object]:
+        """Server-to-server SSO session revocation called by RoadGuard BE on web logout."""
+        _verify_internal_sso_secret(request)
+        token = str(payload.get("session_token") or "").strip()
+        revoked = runtime.live_gateway.revoke_delegated_session(token) if token else False
+        runtime.security_events["cache_invalidations"] += 1
+        return {"status": "revoked" if revoked else "not_found"}
 
     @app.post("/v1/live/auth/login", include_in_schema=False)
     async def live_login(payload: dict[str, str], runtime: Runtime) -> dict[str, object]:

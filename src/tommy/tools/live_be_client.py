@@ -70,7 +70,7 @@ def _valid_uuid(raw: object) -> str:
 
 def _role_from_be(raw_role: object) -> Role:
     val = str(raw_role or "").upper()
-    if val == "PM":
+    if val in {"PM", "PROJECT_MANAGER"}:
         return Role.PM
     if val in {"SUP", "SUPERVISOR"}:
         return Role.SUP
@@ -125,6 +125,57 @@ class LiveRoadGuardGateway:
         self._sessions: dict[str, LiveSessionRecord] = {}
         self._cache: ScopedContextCache[dict[str, Any]] = ScopedContextCache(max_entries=256, ttl_s=45.0)
         self._cb = CircuitBreaker(failure_threshold=4, recovery_timeout_s=30.0)
+
+    def register_delegated_session(
+        self,
+        *,
+        actor_id: str,
+        display_name: str,
+        raw_role: object,
+        projects: list[dict[str, Any]],
+        delegated_access_token: str = "",
+        selected_project_id: str | None = None,
+    ) -> LiveSessionRecord:
+        """Register a server-to-server SSO session issued by RoadGuard BE (never accepts client-asserted roles)."""
+        role = _role_from_be(raw_role)
+        clean_actor = str(actor_id or "").strip()
+        if not clean_actor:
+            raise LiveBEError(400, "invalid_request", "Thiếu actor_id từ phiên RoadGuard.")
+        permitted: dict[str, str] = {}
+        for item in projects:
+            pid = _valid_uuid(item.get("projectId") or item.get("id"))
+            pname = str(item.get("name") or pid).strip()
+            permitted[pid] = pname
+        chosen: str | None = None
+        if selected_project_id:
+            valid_sel = _valid_uuid(selected_project_id)
+            if valid_sel not in permitted:
+                raise LiveBEError(403, "forbidden", "Dự án được chọn không nằm trong phạm vi quyền của tài khoản.")
+            chosen = valid_sel
+        opaque = f"rg_{token_urlsafe(32)}"
+        rec = LiveSessionRecord(
+            opaque_token=opaque,
+            actor_id=clean_actor,
+            display_name=str(display_name or clean_actor).strip(),
+            role=role,
+            access_token=str(delegated_access_token or ""),
+            refresh_token="",
+            permitted_projects=permitted,
+            selected_project_id=chosen,
+        )
+        self._sessions[opaque] = rec
+        return rec
+
+    def revoke_delegated_session(self, opaque_token: str) -> bool:
+        """Immediately revoke a registered Tommy SSO session and invalidate its cache."""
+        rec = self._sessions.pop(opaque_token, None)
+        if rec is None:
+            return False
+        rec.revoked = True
+        rec.access_token = ""
+        rec.refresh_token = ""
+        self._cache.invalidate_actor(rec.actor_id)
+        return True
 
     def _client(self) -> httpx.AsyncClient:
         return httpx.AsyncClient(
