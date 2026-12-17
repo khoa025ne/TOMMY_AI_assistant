@@ -122,8 +122,8 @@ if manifest.get("format_version") not in SUPPORTED_FORMAT_VERSIONS:
     print(f"ERROR: unsupported manifest format_version: {manifest.get('format_version')!r}", file=sys.stderr)
     sys.exit(1)
 
-if manifest.get("complete") is False:
-    print("ERROR: backup manifest is marked incomplete", file=sys.stderr)
+if manifest.get("complete") is not True:
+    print("ERROR: backup manifest is missing or not marked complete=true", file=sys.stderr)
     sys.exit(1)
 
 if not isinstance(manifest["databases"], list) or not isinstance(manifest["extra_files"], list):
@@ -216,6 +216,9 @@ if expected_alembic and actual_alembic_version != expected_alembic:
 # =========================================================================
 # PHASE B: STAGING & ATOMIC COMMIT (ONLY REACHED IF 100% OF PHASE A PASSED)
 # =========================================================================
+for old_stage in tdir.glob(".restore_staging_*"):
+    if old_stage.is_dir():
+        shutil.rmtree(old_stage, ignore_errors=True)
 stage_dir = tdir / f".restore_staging_{os.getpid()}"
 stage_dir.mkdir(parents=True, exist_ok=True)
 try:

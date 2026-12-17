@@ -289,3 +289,225 @@ def test_negative_grader_rejects_substring_numeric_false_positives() -> None:
     # H-07 negative fixture: expected 2 video / 3 ảnh, wrong answer has 12 / 13 -> MUST FAIL
     assert _grade_exact_entity_counts("Đã tải lên 2 video và 3 ảnh.", {"video": 2, "ảnh": 3}) is True
     assert _grade_exact_entity_counts("Đã tải lên 12 video và 13 ảnh.", {"video": 2, "ảnh": 3}) is False
+
+
+# ---------------------------------------------------------------------------
+# 7. Exact Regression Tests for Independent Audit Findings (Case A, Case B,
+#    Cross-Section Duplicate, Schema Mismatch, Concurrent WAL Online Backup)
+# ---------------------------------------------------------------------------
+
+
+def _extract_heredoc_python(script_name: str) -> str:
+    content = (ROOT / "scripts" / "deploy" / script_name).read_text(encoding="utf-8")
+    blocks = re.findall(r"<<'PY'\r?\n(.*?)\r?\nPY", content, flags=re.DOTALL)
+    assert blocks, f"No <<'PY' block found in {script_name}"
+    return blocks[0]
+
+
+def _make_sqlite_db(path: Path, tag: str, *, include_alembic: bool = False) -> str:
+    con = sqlite3.connect(path)
+    con.execute("CREATE TABLE kv (k TEXT PRIMARY KEY, v TEXT NOT NULL)")
+    con.execute("INSERT INTO kv (k, v) VALUES ('tag', ?)", (tag,))
+    if include_alembic:
+        con.execute("CREATE TABLE alembic_version (version_num VARCHAR(32) NOT NULL)")
+        con.execute("INSERT INTO alembic_version (version_num) VALUES ('0002_integration')")
+    con.commit()
+    con.close()
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _run_real_restore_python(
+    backup_dir: Path,
+    target_dir: Path,
+    *,
+    allow_overwrite: bool = True,
+    expected_alembic: str = "",
+) -> tuple[int, str, str]:
+    """Execute the exact embedded Python code from scripts/deploy/restore.sh in a subprocess."""
+    import os
+    import subprocess
+
+    code = _extract_heredoc_python("restore.sh")
+    # Redirect container mountpoints /backup and /target to temp dirs and no-op chown on non-root test hosts
+    patched = (
+        code.replace('pathlib.Path("/backup")', f"pathlib.Path({str(backup_dir)!r})")
+        .replace('pathlib.Path("/target")', f"pathlib.Path({str(target_dir)!r})")
+        .replace("os.chown(", "# os.chown(")
+    )
+    env = dict(os.environ)
+    env["ALLOW_OVERWRITE"] = "1" if allow_overwrite else "0"
+    env["EXPECTED_ALEMBIC"] = expected_alembic
+    proc = subprocess.run([sys.executable, "-c", patched], env=env, capture_output=True, text=True, check=False)
+    return proc.returncode, proc.stdout, proc.stderr
+
+
+def test_restore_regression_case_a_partial_overwrite_blocked(tmp_path: Path) -> None:
+    """ChatGPT Repro Case A: tommy.db valid, z.db bad checksum -> BOTH target DBs MUST remain unchanged."""
+    import json
+
+    bdir = tmp_path / "backup"
+    tdir = tmp_path / "target"
+    bdir.mkdir()
+    tdir.mkdir()
+
+    # Original target files
+    orig_a_sha = _make_sqlite_db(tdir / "tommy.db", "ORIGINAL_A", include_alembic=True)
+    orig_z_sha = _make_sqlite_db(tdir / "z.db", "ORIGINAL_Z")
+
+    # Backup files (tommy.db valid, z.db tampered after manifest hash computed)
+    new_a_sha = _make_sqlite_db(bdir / "tommy.db", "NEW_A", include_alembic=True)
+    new_z_sha = _make_sqlite_db(bdir / "z.db", "NEW_Z")
+    # Tamper z.db bytes in-place (same length to exercise SHA-256 check)
+    z_bytes = bytearray((bdir / "z.db").read_bytes())
+    z_bytes[-1] ^= 0xFF
+    (bdir / "z.db").write_bytes(bytes(z_bytes))
+
+    manifest = {
+        "format_version": 2,
+        "alembic_version": "0002_integration",
+        "complete": True,
+        "databases": [
+            {"file": "tommy.db", "bytes": (bdir / "tommy.db").stat().st_size, "sha256": new_a_sha, "integrity": "ok"},
+            {"file": "z.db", "bytes": (bdir / "z.db").stat().st_size, "sha256": new_z_sha, "integrity": "ok"},
+        ],
+        "extra_files": [],
+    }
+    (bdir / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+    rc, _, err = _run_real_restore_python(bdir, tdir, allow_overwrite=True)
+    assert rc != 0, "restore.sh MUST fail when last DB checksum mismatches"
+    assert "CHECKSUM MISMATCH" in err
+    # CRITICAL INVARIANCE: BOTH target DBs MUST retain exact original SHA-256!
+    assert hashlib.sha256((tdir / "tommy.db").read_bytes()).hexdigest() == orig_a_sha
+    assert hashlib.sha256((tdir / "z.db").read_bytes()).hexdigest() == orig_z_sha
+
+
+def test_restore_regression_case_b_unsupported_format_version_999_rejected(tmp_path: Path) -> None:
+    """ChatGPT Repro Case B: format_version=999 with valid checksums -> MUST reject and leave target untouched."""
+    import json
+
+    bdir = tmp_path / "backup"
+    tdir = tmp_path / "target"
+    bdir.mkdir()
+    tdir.mkdir()
+
+    orig_sha = _make_sqlite_db(tdir / "tommy.db", "ORIGINAL", include_alembic=True)
+    new_sha = _make_sqlite_db(bdir / "tommy.db", "NEW", include_alembic=True)
+    manifest = {
+        "format_version": 999,
+        "alembic_version": "0002_integration",
+        "complete": True,
+        "databases": [
+            {"file": "tommy.db", "bytes": (bdir / "tommy.db").stat().st_size, "sha256": new_sha, "integrity": "ok"},
+        ],
+        "extra_files": [],
+    }
+    (bdir / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+    rc, _, err = _run_real_restore_python(bdir, tdir, allow_overwrite=True)
+    assert rc != 0
+    assert "unsupported manifest format_version" in err
+    assert hashlib.sha256((tdir / "tommy.db").read_bytes()).hexdigest() == orig_sha
+
+
+def test_restore_regression_duplicate_cross_section_and_schema_mismatch(tmp_path: Path) -> None:
+    """Reject cross-section duplicate filenames and actual DB alembic_version mismatch without mutating target."""
+    import json
+
+    bdir = tmp_path / "backup"
+    tdir = tmp_path / "target"
+    bdir.mkdir()
+    tdir.mkdir()
+
+    orig_sha = _make_sqlite_db(tdir / "tommy.db", "ORIG", include_alembic=True)
+    new_sha = _make_sqlite_db(bdir / "tommy.db", "NEW", include_alembic=True)
+
+    # 1. Cross-section duplicate filename
+    dup_manifest = {
+        "format_version": 2,
+        "alembic_version": "0002_integration",
+        "complete": True,
+        "databases": [
+            {"file": "tommy.db", "bytes": (bdir / "tommy.db").stat().st_size, "sha256": new_sha, "integrity": "ok"},
+        ],
+        "extra_files": [
+            {"file": "tommy.db", "bytes": (bdir / "tommy.db").stat().st_size, "sha256": new_sha},
+        ],
+    }
+    (bdir / "manifest.json").write_text(json.dumps(dup_manifest), encoding="utf-8")
+    rc1, _, err1 = _run_real_restore_python(bdir, tdir, allow_overwrite=True)
+    assert rc1 != 0 and "duplicate filename" in err1
+    assert hashlib.sha256((tdir / "tommy.db").read_bytes()).hexdigest() == orig_sha
+
+    # 2. Schema mismatch against EXPECTED_ALEMBIC
+    valid_manifest = {
+        "format_version": 2,
+        "alembic_version": "0002_integration",
+        "complete": True,
+        "databases": [
+            {"file": "tommy.db", "bytes": (bdir / "tommy.db").stat().st_size, "sha256": new_sha, "integrity": "ok"},
+        ],
+        "extra_files": [],
+    }
+    (bdir / "manifest.json").write_text(json.dumps(valid_manifest), encoding="utf-8")
+    rc2, _, err2 = _run_real_restore_python(bdir, tdir, allow_overwrite=True, expected_alembic="9999_future")
+    assert rc2 != 0 and "schema incompatibility" in err2
+    assert hashlib.sha256((tdir / "tommy.db").read_bytes()).hexdigest() == orig_sha
+
+
+def test_backup_online_api_concurrent_wal_writer_consistency(tmp_path: Path) -> None:
+    """Prove backup.sh online SQLite backup API yields an ACID-consistent snapshot under concurrent WAL writes."""
+    import threading
+
+    sdir = tmp_path / "src"
+    bdir = tmp_path / "bak"
+    sdir.mkdir()
+    bdir.mkdir()
+
+    db_path = sdir / "tommy.db"
+    init_con = sqlite3.connect(db_path)
+    init_con.execute("PRAGMA journal_mode = WAL")
+    init_con.execute("CREATE TABLE alembic_version (version_num VARCHAR(32) NOT NULL)")
+    init_con.execute("INSERT INTO alembic_version (version_num) VALUES ('0002_integration')")
+    init_con.execute("CREATE TABLE events (id INTEGER PRIMARY KEY AUTOINCREMENT, seq INTEGER NOT NULL)")
+    for i in range(1, 21):
+        init_con.execute("INSERT INTO events (seq) VALUES (?)", (i,))
+    init_con.commit()
+    init_con.close()
+
+    stop_evt = threading.Event()
+    writer_errors: list[Exception] = []
+
+    def _writer() -> None:
+        try:
+            wcon = sqlite3.connect(db_path, timeout=15.0)
+            seq = 21
+            while not stop_evt.is_set() and seq <= 120:
+                wcon.execute("INSERT INTO events (seq) VALUES (?)", (seq,))
+                wcon.commit()
+                seq += 1
+            wcon.close()
+        except Exception as exc:  # pragma: no cover
+            writer_errors.append(exc)
+
+    t = threading.Thread(target=_writer, daemon=True)
+    t.start()
+    try:
+        # Execute exact online backup pattern from backup.sh: URI mode=ro + sqlite3.backup()
+        out_db = bdir / "tommy.db"
+        scon = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=15.0)
+        dcon = sqlite3.connect(out_db)
+        try:
+            with dcon:
+                scon.backup(dcon)
+            assert dcon.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+            count = dcon.execute("SELECT COUNT(*) FROM events").fetchone()[0]
+            assert count >= 20
+        finally:
+            scon.close()
+            dcon.close()
+    finally:
+        stop_evt.set()
+        t.join(timeout=5.0)
+
+    assert not writer_errors, f"Concurrent writer failed: {writer_errors}"

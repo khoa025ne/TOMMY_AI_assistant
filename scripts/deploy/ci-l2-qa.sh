@@ -254,12 +254,42 @@ SENTINEL_FINAL="$(docker run --rm -v tommy-ci-qa-neg-target:/target:ro "${HELPER
 echo "L2-08_NEG5_WRONG_SCHEMA_AND_INVARIANCE=PASS BACKUP_MS=${BACKUP_MS} RESTORE_MS=${RESTORE_MS}" >> l2-evidence/l2-08-backup.txt
 rm -rf "${TAMPER_DIR}" "${BADVER_DIR}" "${MISS_DIR}"
 
-echo "=== L2-09: Real Local Registry Update, Forced-Failure Auto-Rollback & Flock Contention ==="
+echo "=== L2-09: Real Local Registry Update (V1->V2), Explicit Rollback (V2->V1), Forced-Failure Auto-Rollback & Flock Contention ==="
 docker run -d --name tommy-ci-local-reg -p 127.0.0.1:5000:5000 registry:2 >/dev/null
 sleep 2
-docker tag tommy-api:ci-qa 127.0.0.1:5000/tommy-api:good
-docker push 127.0.0.1:5000/tommy-api:good >/dev/null
-GOOD_DIGEST="$(docker inspect --format='{{index .RepoDigests 0}}' 127.0.0.1:5000/tommy-api:good)"
+
+# Helper to verify sentinel row + 0-VND budget ledger + alembic schema inside live persistent volume
+verify_qa_data_and_ledger() {
+  local tag="$1"
+  docker exec "${CID}" python -c '
+import sqlite3
+c1 = sqlite3.connect("file:/data/live-history.db?mode=ro", uri=True)
+row = c1.execute("SELECT id, title FROM live_conversations WHERE id = ?", ("qa-persist-conv-rc2",)).fetchone()
+c1.close()
+assert row == ("qa-persist-conv-rc2", "QA Persistence Probe RC2"), f"Sentinel mismatch: {row}"
+c2 = sqlite3.connect("file:/data/tommy.db?mode=ro", uri=True)
+ver = c2.execute("SELECT version_num FROM alembic_version LIMIT 1").fetchone()[0]
+c2.close()
+assert ver == "0002_integration", f"Schema mismatch: {ver}"
+c3 = sqlite3.connect("file:/data/xah-live-budget.db?mode=ro", uri=True)
+rows = c3.execute("SELECT vnd FROM xah_live_spend").fetchall()
+c3.close()
+assert len(rows) == 0, f"Unexpected QA AI spend rows: {rows}"
+print("DATA_LEDGER_SCHEMA_OK")
+' | grep -q "DATA_LEDGER_SCHEMA_OK" || { echo "ERROR: Data/Ledger/Schema check failed at ${tag}!" >&2; exit 1; }
+}
+
+docker tag tommy-api:ci-qa 127.0.0.1:5000/tommy-api:good-v1
+docker push 127.0.0.1:5000/tommy-api:good-v1 >/dev/null
+GOOD_V1_DIGEST="$(docker inspect --format='{{index .RepoDigests 0}}' 127.0.0.1:5000/tommy-api:good-v1)"
+GOOD_V1_ID="$(docker image inspect 127.0.0.1:5000/tommy-api:good-v1 --format '{{.Id}}')"
+
+# Build second distinct valid immutable candidate (V2) with different OCI revision label & ImageID
+printf 'FROM tommy-api:ci-qa\nLABEL org.opencontainers.image.revision="rc2-v2-qa"\n' | docker build -t 127.0.0.1:5000/tommy-api:good-v2 - >/dev/null
+docker push 127.0.0.1:5000/tommy-api:good-v2 >/dev/null
+GOOD_V2_DIGEST="$(docker inspect --format='{{index .RepoDigests 0}}' 127.0.0.1:5000/tommy-api:good-v2)"
+GOOD_V2_ID="$(docker image inspect 127.0.0.1:5000/tommy-api:good-v2 --format '{{.Id}}')"
+[[ "${GOOD_V1_ID}" != "${GOOD_V2_ID}" ]] || { echo "ERROR: V1 and V2 candidate ImageIDs must differ!" >&2; exit 1; }
 
 # Build deliberately broken candidate image (exits immediately -> fails readiness/smoke!)
 printf 'FROM tommy-api:ci-qa\nENTRYPOINT ["/bin/false"]\n' | docker build -t 127.0.0.1:5000/tommy-api:broken - >/dev/null
@@ -272,11 +302,23 @@ if bash scripts/deploy/update.sh --expected-active x --target-image tommy-api:la
 fi
 echo "L2-09_IMMUTABLE_DIGEST_GUARD=PASS" | tee l2-evidence/l2-09-update-rollback.txt
 
-# 2. Real controlled update to GOOD_DIGEST (establishes active-release.json)
-T_UPD0="$(date +%s%3N)"
+# 2. Establish V1 active-release state, then perform real controlled update V1 -> V2 (different ImageID!)
 bash scripts/deploy/update.sh \
   --expected-active "${RUNNING_IMG_ID}" \
-  --target-image "${GOOD_DIGEST}" \
+  --target-image "${GOOD_V1_DIGEST}" \
+  --project tommy-ci-qa \
+  --compose-file deploy/local/compose.yaml \
+  --env-file deploy/local/qa.env \
+  --volume tommy-ci-qa_tommy-qa-data \
+  --backup-dir "${QA_BAK_DIR}" \
+  --state-dir "${QA_STATE_DIR}" \
+  --base-url http://127.0.0.1:18110 \
+  --image-var TOMMY_QA_IMAGE >/dev/null
+
+T_UPD0="$(date +%s%3N)"
+bash scripts/deploy/update.sh \
+  --expected-active "${GOOD_V1_DIGEST}" \
+  --target-image "${GOOD_V2_DIGEST}" \
   --project tommy-ci-qa \
   --compose-file deploy/local/compose.yaml \
   --env-file deploy/local/qa.env \
@@ -287,13 +329,37 @@ bash scripts/deploy/update.sh \
   --image-var TOMMY_QA_IMAGE | tee -a l2-evidence/l2-09-update-rollback.txt
 T_UPD1="$(date +%s%3N)"
 UPDATE_MS="$((T_UPD1 - T_UPD0))"
+CID="$(docker compose -p tommy-ci-qa --env-file deploy/local/qa.env -f deploy/local/compose.yaml ps -q tommy-api)"
+AFTER_V2_ID="$(docker inspect "${CID}" --format '{{.Image}}')"
+[[ "${AFTER_V2_ID}" == "${GOOD_V2_ID}" ]] || { echo "ERROR: Container did not switch to V2 ImageID!" >&2; exit 1; }
 grep -q '"deployment_status": "ACTIVE"' "${QA_STATE_DIR}/active-release.json"
-echo "L2-09_REAL_UPDATE_SUCCESS=PASS UPDATE_MS=${UPDATE_MS}" >> l2-evidence/l2-09-update-rollback.txt
+verify_qa_data_and_ledger "post-update-v2"
+echo "L2-09_REAL_UPDATE_V1_TO_V2=PASS UPDATE_MS=${UPDATE_MS}" >> l2-evidence/l2-09-update-rollback.txt
 
-# 3. Real forced-failure update to BROKEN_DIGEST with --auto-rollback -> MUST fail update, auto-rollback to GOOD_DIGEST, and pass smoke!
+# 3. Real explicit rollback.sh V2 -> V1 + verify ImageID, sentinel, ledger, schema & smoke
+T_ERB0="$(date +%s%3N)"
+bash scripts/deploy/rollback.sh \
+  --known-good-image "${GOOD_V1_DIGEST}" \
+  --project tommy-ci-qa \
+  --compose-file deploy/local/compose.yaml \
+  --env-file deploy/local/qa.env \
+  --state-dir "${QA_STATE_DIR}" \
+  --base-url http://127.0.0.1:18110 \
+  --image-var TOMMY_QA_IMAGE \
+  --expected-alembic-version 0002_integration | tee -a l2-evidence/l2-09-update-rollback.txt
+T_ERB1="$(date +%s%3N)"
+EXPLICIT_ROLLBACK_MS="$((T_ERB1 - T_ERB0))"
+CID="$(docker compose -p tommy-ci-qa --env-file deploy/local/qa.env -f deploy/local/compose.yaml ps -q tommy-api)"
+AFTER_RB_ID="$(docker inspect "${CID}" --format '{{.Image}}')"
+[[ "${AFTER_RB_ID}" == "${GOOD_V1_ID}" ]] || { echo "ERROR: Container did not revert to V1 ImageID!" >&2; exit 1; }
+grep -q '"deployment_status": "ROLLED_BACK"' "${QA_STATE_DIR}/active-release.json"
+verify_qa_data_and_ledger "post-explicit-rollback-v1"
+echo "L2-09_EXPLICIT_ROLLBACK_V2_TO_V1=PASS EXPLICIT_ROLLBACK_MS=${EXPLICIT_ROLLBACK_MS}" >> l2-evidence/l2-09-update-rollback.txt
+
+# 4. Real forced-failure update V1 -> BROKEN_DIGEST with --auto-rollback -> MUST fail update, auto-rollback to V1, and pass smoke + data checks!
 T_RB0="$(date +%s%3N)"
 if bash scripts/deploy/update.sh \
-  --expected-active "${GOOD_DIGEST}" \
+  --expected-active "${GOOD_V1_DIGEST}" \
   --target-image "${BROKEN_DIGEST}" \
   --project tommy-ci-qa \
   --compose-file deploy/local/compose.yaml \
@@ -309,20 +375,24 @@ if bash scripts/deploy/update.sh \
 fi
 T_RB1="$(date +%s%3N)"
 ROLLBACK_MS="$((T_RB1 - T_RB0))"
+CID="$(docker compose -p tommy-ci-qa --env-file deploy/local/qa.env -f deploy/local/compose.yaml ps -q tommy-api)"
+AFTER_ARB_ID="$(docker inspect "${CID}" --format '{{.Image}}')"
+[[ "${AFTER_ARB_ID}" == "${GOOD_V1_ID}" ]] || { echo "ERROR: Auto-rollback did not restore V1 ImageID!" >&2; exit 1; }
 grep -q '"deployment_status": "ROLLED_BACK"' "${QA_STATE_DIR}/active-release.json"
 grep -q '"rollback_status": "SUCCESS"' "${QA_STATE_DIR}/active-release.json"
 bash scripts/deploy/smoke-test.sh --base-url http://127.0.0.1:18110 >/dev/null
+verify_qa_data_and_ledger "post-auto-rollback-v1"
 cp "${QA_STATE_DIR}/active-release.json" l2-evidence/l2-09-active-release.json
-echo "L2-09_FORCED_FAILURE_AUTO_ROLLBACK=PASS ROLLBACK_MS=${ROLLBACK_MS}" >> l2-evidence/l2-09-update-rollback.txt
+echo "L2-09_FORCED_FAILURE_AUTO_ROLLBACK=PASS AUTO_ROLLBACK_MS=${ROLLBACK_MS}" >> l2-evidence/l2-09-update-rollback.txt
 
-# 4. Real concurrency lock contention test
+# 5. Real concurrency lock contention test
 (
   flock -x 9
   sleep 4
 ) 9>"${QA_STATE_DIR}/tommy-deploy.lock" &
 LOCK_PID=$!
 sleep 0.5
-if bash scripts/deploy/update.sh --expected-active "${GOOD_DIGEST}" --target-image "${GOOD_DIGEST}" --env-file deploy/local/qa.env --backup-dir "${QA_BAK_DIR}" --state-dir "${QA_STATE_DIR}" --dry-run 2>/dev/null; then
+if bash scripts/deploy/update.sh --expected-active "${GOOD_V1_DIGEST}" --target-image "${GOOD_V1_DIGEST}" --env-file deploy/local/qa.env --backup-dir "${QA_BAK_DIR}" --state-dir "${QA_STATE_DIR}" --dry-run 2>/dev/null; then
   kill "${LOCK_PID}" 2>/dev/null || true
   echo "ERROR: update.sh must fail fast when flock is held!" >&2; exit 1
 fi
@@ -339,16 +409,18 @@ RELOADED_ID="$(docker image inspect tommy-api:ci-qa --format '{{.Id}}')"
 echo "L2-11_ARCHIVE_IDENTITY=PASS (${RELOADED_ID})" >> l2-evidence/l2-11-archive-sha256.txt
 
 echo "=== L2-12: Generate Dynamic Release Manifest from Exact Verified Candidate ==="
-python3 - "${BACKUP_MS}" "${RESTORE_MS}" "${UPDATE_MS}" "${ROLLBACK_MS}" <<'PY'
+python3 - "${BACKUP_MS}" "${RESTORE_MS}" "${UPDATE_MS}" "${EXPLICIT_ROLLBACK_MS}" "${ROLLBACK_MS}" <<'PY'
 import datetime, hashlib, json, os, pathlib, sys
-backup_ms, restore_ms, update_ms, rollback_ms = map(int, sys.argv[1:5])
+backup_ms, restore_ms, update_ms, explicit_rb_ms, auto_rb_ms = map(int, sys.argv[1:6])
 build_kv = dict(line.split("=", 1) for line in pathlib.Path("l2-evidence/l2-02-build.txt").read_text().splitlines() if "=" in line)
 arch_sha = pathlib.Path("l2-evidence/l2-11-archive-sha256.txt").read_text().splitlines()[0].split()[0]
 lock_sha = hashlib.sha256(pathlib.Path("uv.lock").read_bytes()).hexdigest()
+full_sha = os.environ.get("GITHUB_SHA", "")
+short_sha = full_sha[:7] if full_sha else "local"
 manifest = {
     "release_version": os.environ.get("RELEASE_VERSION", "1.2.0-rc.2"),
     "git_branch": os.environ.get("GITHUB_REF_NAME", "tommy/07-integration"),
-    "git_commit_sha": os.environ.get("GITHUB_SHA", ""),
+    "git_commit_sha": full_sha,
     "git_dirty": False,
     "ci_run_id": os.environ.get("GITHUB_RUN_ID", ""),
     "ci_run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT", "1"),
@@ -369,7 +441,8 @@ manifest = {
         "backup_ms": backup_ms,
         "restore_ms": restore_ms,
         "update_ms": update_ms,
-        "auto_rollback_ms": rollback_ms,
+        "explicit_rollback_ms": explicit_rb_ms,
+        "auto_rollback_ms": auto_rb_ms,
     },
     "model_id": "pandaka/deepseek-v4.1-flash-1017",
     "ai_calls_incurred": 0,
@@ -384,8 +457,10 @@ manifest = {
         "VPC_NOT_DEPLOYED",
     ],
 }
-pathlib.Path("l2-evidence/release-manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-print("L2-12_DYNAMIC_MANIFEST=GENERATED")
+encoded = json.dumps(manifest, indent=2)
+pathlib.Path("l2-evidence/release-manifest.json").write_text(encoded, encoding="utf-8")
+pathlib.Path(f"l2-evidence/l2-verified-manifest-{short_sha}.json").write_text(encoded, encoding="utf-8")
+print(f"L2-12_DYNAMIC_MANIFEST=GENERATED (l2-verified-manifest-{short_sha}.json)")
 PY
 
 cleanup_local_reg

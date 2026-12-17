@@ -31,9 +31,9 @@ on:
   workflow_dispatch:
     inputs:
       release_version:
-        description: 'SemVer release candidate tag (e.g. 1.2.0-rc.1)'
+        description: 'SemVer release candidate tag (e.g. 1.2.0-rc.2)'
         required: false
-        default: '1.2.0-rc.1'
+        default: '1.2.0-rc.2'
       push_registry:
         description: 'Push exact scanned image to private GHCR (main branch only, leader approval required)'
         required: false
@@ -47,7 +47,7 @@ jobs:
   verify-build-scan:
     runs-on: ubuntu-latest
     env:
-      RELEASE_VERSION: ${{ inputs.release_version || '1.2.0-rc.1' }}
+      RELEASE_VERSION: ${{ inputs.release_version || '1.2.0-rc.2' }}
       COMPOSE_ANSI: never
     steps:
       - name: Validate workflow input (SemVer strict allowlist, zero shell injection)

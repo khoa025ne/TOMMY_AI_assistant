@@ -60,7 +60,7 @@ docker run --rm -i \
   -e BACKUP_PROJECT="${PROJECT}" \
   -e BACKUP_VOLUME="${VOLUME}" \
   -e BACKUP_TIMESTAMP="${TIMESTAMP}" \
-  -v "${VOLUME}:/source:ro" \
+  -v "${VOLUME}:/source:rw" \
   -v "${TARGET_DIR}:/backup:rw" \
   "${HELPER_IMAGE}" \
   python - <<'PY'
@@ -79,6 +79,7 @@ skip_names = {"server.instance", "server.lock"}
 
 manifest = {
     "format_version": 2,
+    "backup_mode": "sqlite_online_backup_api",
     "project": os.environ.get("BACKUP_PROJECT", "tommy"),
     "volume": os.environ.get("BACKUP_VOLUME", ""),
     "created_at_utc": os.environ.get("BACKUP_TIMESTAMP", ""),
@@ -91,23 +92,14 @@ manifest = {
     "complete": False,
 }
 
-work_dir = pathlib.Path("/tmp/tommy-bak-work")
-work_dir.mkdir(parents=True, exist_ok=True)
-
 for db in sorted(src.glob("*.db")):
     if db.is_symlink() or not db.is_file():
         print(f"ERROR: skipping non-regular or symlink DB: {db.name}", file=sys.stderr)
         sys.exit(1)
-    # Copy DB + WAL/SHM sidecars into writable /tmp so SQLite replays WAL cleanly without writing /source:ro
-    wdb = work_dir / db.name
-    shutil.copy2(db, wdb)
-    for sidecar in ("-wal", "-shm"):
-        sc = src / f"{db.name}{sidecar}"
-        if sc.is_file() and not sc.is_symlink():
-            shutil.copy2(sc, work_dir / sc.name)
-
+    # Use SQLite online backup API directly on live source in read-only SQLite URI mode
+    # (never copy DB/WAL/SHM sequentially; SQLite WAL read-mark guarantees ACID snapshot consistency)
     out = dst / db.name
-    scon = sqlite3.connect(str(wdb))
+    scon = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=15.0)
     dcon = sqlite3.connect(str(out))
     try:
         with dcon:
