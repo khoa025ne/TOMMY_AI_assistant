@@ -97,7 +97,7 @@ wait_for_ready() {
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 env "${IMAGE_VAR}=${KNOWN_GOOD}" docker compose -p "${PROJECT}" --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" up -d tommy-api
-if ! wait_for_ready || ! "${SCRIPT_DIR}/smoke-test.sh" --base-url "${BASE_URL}"; then
+if ! wait_for_ready || ! bash "${SCRIPT_DIR}/smoke-test.sh" --base-url "${BASE_URL}"; then
   echo "CRITICAL: Rollback to ${KNOWN_GOOD} FAILED readiness/smoke! System is NOT READY." >&2
   exit 2
 fi

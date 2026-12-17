@@ -140,7 +140,7 @@ if [[ "${DRY_RUN}" == "1" ]]; then
 fi
 
 # 1. Pre-upgrade backup (lock already held -> pass TOMMY_DEPLOY_LOCK_HELD=1 to prevent deadlock)
-TOMMY_DEPLOY_LOCK_HELD=1 "${SCRIPT_DIR}/backup.sh" --project "${PROJECT}" --volume "${VOLUME}" --out-dir "${BACKUP_DIR}" --state-dir "${STATE_DIR}"
+TOMMY_DEPLOY_LOCK_HELD=1 bash "${SCRIPT_DIR}/backup.sh" --project "${PROJECT}" --volume "${VOLUME}" --out-dir "${BACKUP_DIR}" --state-dir "${STATE_DIR}"
 LATEST_BACKUP="$(ls -1dt "${BACKUP_DIR%/}"/tommy-backup-* | head -n 1)"
 ALEMBIC_BEFORE="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("alembic_version") or "")' "${LATEST_BACKUP}/manifest.json")"
 
@@ -188,7 +188,7 @@ rollback_on_failure() {
   echo "[update] Auto-rolling back to immutable known-good ${rb_target}..." >&2
   if compose_cmd "${rb_target}" up -d tommy-api \
      && wait_for_ready \
-     && "${SCRIPT_DIR}/smoke-test.sh" --base-url "${BASE_URL}"; then
+     && bash "${SCRIPT_DIR}/smoke-test.sh" --base-url "${BASE_URL}"; then
     local rb_cid rb_id
     rb_cid="$(docker compose -p "${PROJECT}" --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" ps -q tommy-api | head -n 1 || true)"
     rb_id="$(docker inspect "${rb_cid}" --format '{{.Image}}' || true)"
@@ -209,7 +209,7 @@ rollback_on_failure() {
     exit 1
   else
     write_state_atomic "${ACTIVE_STATE_FILE}" "$(python3 -c 'import json,sys; print(json.dumps({
-      "current_image": rb_target if False else sys.argv[1],
+      "current_image": sys.argv[1],
       "current_image_id": None,
       "previous_image": sys.argv[2],
       "previous_image_id": None,
@@ -230,7 +230,7 @@ rollback_on_failure() {
 compose_cmd "${TARGET_IMAGE}" pull tommy-api || rollback_on_failure "pull_failed"
 compose_cmd "${TARGET_IMAGE}" up -d tommy-api || rollback_on_failure "start_failed"
 wait_for_ready || rollback_on_failure "readiness_timeout"
-"${SCRIPT_DIR}/smoke-test.sh" --base-url "${BASE_URL}" || rollback_on_failure "smoke_failed"
+bash "${SCRIPT_DIR}/smoke-test.sh" --base-url "${BASE_URL}" || rollback_on_failure "smoke_failed"
 
 NEW_CID="$(docker compose -p "${PROJECT}" --env-file "${ENV_FILE}" -f "${COMPOSE_FILE}" ps -q tommy-api | head -n 1)"
 NEW_ID="$(docker inspect "${NEW_CID}" --format '{{.Image}}')"
