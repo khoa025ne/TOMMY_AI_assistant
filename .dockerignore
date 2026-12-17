@@ -42,12 +42,14 @@ evidence/
 **/*.tar.gz
 **/*.zip
 
-# Demo corpora, tests, standalone UI, docs, evaluations
+# Demo corpora, tests, standalone UI, docs (except runtime source-manifest.json), evaluations
 knowledge/demo/
 intelligence/demo/
 tests/
 evaluations/
 docs/
+!docs/blueprint/
+!docs/blueprint/source-manifest.json
 ui/
 scripts/
 deploy/

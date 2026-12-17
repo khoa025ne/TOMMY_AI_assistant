@@ -26,8 +26,11 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY src/ ./src/
 COPY migrations/ ./migrations/
 COPY contracts/ ./contracts/
+COPY intelligence/rules/ ./intelligence/rules/
 COPY intelligence/skills/ ./intelligence/skills/
+COPY intelligence/prompts/ ./intelligence/prompts/
 COPY intelligence/workflows/ ./intelligence/workflows/
+COPY docs/blueprint/source-manifest.json ./docs/blueprint/source-manifest.json
 RUN uv sync --frozen --no-dev --no-editable
 
 
@@ -62,6 +65,7 @@ COPY --from=builder --chown=root:root /app/.venv /app/.venv
 COPY --from=builder --chown=root:root /app/migrations /app/migrations
 COPY --from=builder --chown=root:root /app/contracts /app/contracts
 COPY --from=builder --chown=root:root /app/intelligence /app/intelligence
+COPY --from=builder --chown=root:root /app/docs/blueprint/source-manifest.json /app/docs/blueprint/source-manifest.json
 
 ENV PATH="/app/.venv/bin:${PATH}" \
     PYTHONUNBUFFERED=1 \
