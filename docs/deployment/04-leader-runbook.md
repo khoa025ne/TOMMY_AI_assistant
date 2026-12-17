@@ -52,3 +52,34 @@
 - **BE SSO unavailable (`404/405/501`)**: FE hides secondary password login, stays fully functional, Tommy offers RBAC-verified click-to-navigate and clearly states SSO is pending BE.
 - **No approved KB**: Live workflow guidance returns `knowledge_unavailable` (demo corpus is strictly blocked in `server` profile).
 - **LLM key absent / cap reached**: `/readyz` reports `DEGRADED`, deterministic local capabilities continue operating with `0 VND` spend.
+
+### RC3 candidate: maintenance / recovery interlocks (requires new Linux CI)
+
+- Close ingress and quiesce users/jobs before update, backup intended for
+  multi-database consistency, or restore. All processes sharing the volume must
+  participate in the storage lock; older images do not, so keep them stopped
+  until recovery completes. Do not mount the volume with an unmanaged writer.
+- RC3 server holds a shared storage lock for its lifetime; restore uses the
+  exclusive lock plus the host deployment lock. If an interrupted journal exists,
+  do not start the service. Run `restore.sh --recover --backup-dir <existing-dir>
+  --target-volume <volume> --state-dir <same-state-dir>` with all containers
+  stopped. Recovery restores the entire pre-operation file set (including WAL/SHM)
+  before releasing the journal. Never delete a journal manually. A legacy
+  .restore_staging_* directory requires manual review.
+- Existing-volume restore refuses any budget/quota database logical differences.
+  Do not use a fresh alternate volume to bypass this; Leader must reconcile
+  authoritative spend/reservations/usage before activating restored data.
+- Enrollment requires running the same immutable labeled image first. RC3
+  requires a schema label matching the actual tommy.db revision and only supports
+  same-schema release changes. A target with a different schema needs a separate
+  reviewed migration and recovery procedure. Keep ingress closed during startup.
+- Update stops service before backup, records pending state before mutation, binds
+  to actual container ID and volume, and validates schema and protected ledger
+  fingerprints before and after. Failed candidate is recorded separately.
+- If the controller is interrupted, run rollback.sh --recover with the same
+  project, compose, env, state-dir, and volume. It refuses a changed schema or
+  ledger. A failed recovery requires operator investigation and separate
+  reconciliation; never use --force-schema-mismatch, restore blindly, or edit
+  active-release.json merely to pass the gate.
+- Keep one canonical state-dir per project/volume. No registry publication or
+  production deployment until risk and independent review gates are approved.

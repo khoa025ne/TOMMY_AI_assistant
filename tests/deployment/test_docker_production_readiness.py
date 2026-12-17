@@ -192,6 +192,7 @@ def test_deploy_scripts_embedded_python_compiles_cleanly() -> None:
         for idx, block in enumerate(blocks):
             compile(block, f"{name}#heredoc-{idx}", "exec")
             checked += 1
+    compile((scripts_dir / "release_control.py").read_text(encoding="utf-8"), "release_control.py", "exec")
     assert checked >= 4
 
 
@@ -467,8 +468,8 @@ def test_restore_regression_duplicate_cross_section_and_schema_mismatch(tmp_path
     assert hashlib.sha256((tdir / "tommy.db").read_bytes()).hexdigest() == orig_sha
 
 
-def test_restore_rc3_p0_missing_complete_missing_required_enospc_midcommit_and_ledger_guard(tmp_path: Path) -> None:
-    """RC3 P0 suite: missing complete, missing required DB, ENOSPC, mid-commit I/O rollback, interrupted recovery, and AI budget ledger non-regression."""
+def test_restore_rc3_p0_missing_complete_missing_required_and_ledger_guard(tmp_path: Path) -> None:
+    """RC3 P0 suite: missing complete, missing required DB, and logical budget/quota mismatch rejected before mutation."""
     import json
 
     bdir = tmp_path / "backup"
@@ -477,10 +478,14 @@ def test_restore_rc3_p0_missing_complete_missing_required_enospc_midcommit_and_l
     tdir.mkdir()
 
     orig_t_sha = _make_sqlite_db(tdir / "tommy.db", "ORIG_T", include_alembic=True)
-    orig_b_sha = _make_budget_db(tdir / "xah-live-budget.db", ["13", "13"])  # 26 VND
+    orig_b_sha = _make_budget_db(tdir / "xah-live-budget.db", ["13", "13"])
+    _make_sqlite_db(tdir / "actor-quota.db", "Q1")
+    _make_sqlite_db(tdir / "live-history.db", "H1")
 
     new_t_sha = _make_sqlite_db(bdir / "tommy.db", "NEW_T", include_alembic=True)
-    older_b_sha = _make_budget_db(bdir / "xah-live-budget.db", [])  # 0 VND (older snapshot!)
+    older_b_sha = _make_budget_db(bdir / "xah-live-budget.db", [])
+    q_sha = _make_sqlite_db(bdir / "actor-quota.db", "Q1")
+    h_sha = _make_sqlite_db(bdir / "live-history.db", "H1")
 
     # 1. Manifest missing 'complete' -> MUST reject
     m_nocomplete = {
@@ -489,12 +494,14 @@ def test_restore_rc3_p0_missing_complete_missing_required_enospc_midcommit_and_l
         "databases": [
             {"file": "tommy.db", "bytes": (bdir / "tommy.db").stat().st_size, "sha256": new_t_sha, "integrity": "ok"},
             {"file": "xah-live-budget.db", "bytes": (bdir / "xah-live-budget.db").stat().st_size, "sha256": older_b_sha, "integrity": "ok"},
+            {"file": "actor-quota.db", "bytes": (bdir / "actor-quota.db").stat().st_size, "sha256": q_sha, "integrity": "ok"},
+            {"file": "live-history.db", "bytes": (bdir / "live-history.db").stat().st_size, "sha256": h_sha, "integrity": "ok"},
         ],
         "extra_files": [],
     }
     (bdir / "manifest.json").write_text(json.dumps(m_nocomplete), encoding="utf-8")
     rc, _, err = _run_real_restore_python(bdir, tdir, allow_overwrite=True)
-    assert rc != 0 and "missing required field 'complete'" in err
+    assert rc != 0 and "complete=true" in err
 
     # 2. Missing required DB (xah-live-budget.db omitted) -> MUST reject
     m_missing_req = {
@@ -508,9 +515,9 @@ def test_restore_rc3_p0_missing_complete_missing_required_enospc_midcommit_and_l
     }
     (bdir / "manifest.json").write_text(json.dumps(m_missing_req), encoding="utf-8")
     rc, _, err = _run_real_restore_python(bdir, tdir, allow_overwrite=True)
-    assert rc != 0 and "xah-live-budget.db" in err
+    assert rc != 0 and "required runtime database" in err
 
-    # 3. AI Budget Ledger Regression (backup 0 VND < current 26 VND) -> MUST fail-closed!
+    # 3. AI Budget Ledger Regression (backup 0 VND != current 26 VND) -> MUST fail-closed!
     m_older_ledger = {
         "format_version": 2,
         "alembic_version": "0002_integration",
@@ -518,62 +525,16 @@ def test_restore_rc3_p0_missing_complete_missing_required_enospc_midcommit_and_l
         "databases": [
             {"file": "tommy.db", "bytes": (bdir / "tommy.db").stat().st_size, "sha256": new_t_sha, "integrity": "ok"},
             {"file": "xah-live-budget.db", "bytes": (bdir / "xah-live-budget.db").stat().st_size, "sha256": older_b_sha, "integrity": "ok"},
+            {"file": "actor-quota.db", "bytes": (bdir / "actor-quota.db").stat().st_size, "sha256": q_sha, "integrity": "ok"},
+            {"file": "live-history.db", "bytes": (bdir / "live-history.db").stat().st_size, "sha256": h_sha, "integrity": "ok"},
         ],
         "extra_files": [],
     }
     (bdir / "manifest.json").write_text(json.dumps(m_older_ledger), encoding="utf-8")
     rc, _, err = _run_real_restore_python(bdir, tdir, allow_overwrite=True)
-    assert rc != 0 and "AI BUDGET LEDGER REGRESSION BLOCKED" in err
+    assert rc != 0 and "budget/quota reconciliation required" in err
     assert hashlib.sha256((tdir / "tommy.db").read_bytes()).hexdigest() == orig_t_sha
     assert hashlib.sha256((tdir / "xah-live-budget.db").read_bytes()).hexdigest() == orig_b_sha
-
-    # Update backup budget to >= 26 VND so ledger check passes for ENOSPC and mid-commit tests
-    same_b_sha = _make_budget_db(bdir / "xah-live-budget.db", ["13", "13"])
-    m_valid = {
-        "format_version": 2,
-        "alembic_version": "0002_integration",
-        "complete": True,
-        "databases": [
-            {"file": "tommy.db", "bytes": (bdir / "tommy.db").stat().st_size, "sha256": new_t_sha, "integrity": "ok"},
-            {"file": "xah-live-budget.db", "bytes": (bdir / "xah-live-budget.db").stat().st_size, "sha256": same_b_sha, "integrity": "ok"},
-        ],
-        "extra_files": [],
-    }
-    (bdir / "manifest.json").write_text(json.dumps(m_valid), encoding="utf-8")
-
-    # 4. ENOSPC (insufficient disk space) -> MUST fail before mutating target
-    rc, _, err = _run_real_restore_python(
-        bdir, tdir, allow_overwrite=True, extra_env={"TOMMY_TEST_MIN_FREE_BYTES": "999999999999999999"}
-    )
-    assert rc != 0 and "insufficient disk space" in err
-    assert hashlib.sha256((tdir / "tommy.db").read_bytes()).hexdigest() == orig_t_sha
-
-    # 5. Mid-commit I/O failure on 2nd database (index 1) -> MUST roll back 1st DB atomically!
-    rc, _, err = _run_real_restore_python(
-        bdir, tdir, allow_overwrite=True, extra_env={"TOMMY_TEST_FAIL_ON_COMMIT_INDEX": "1"}
-    )
-    assert rc != 0 and "Simulated mid-commit I/O failure" in err
-    assert hashlib.sha256((tdir / "tommy.db").read_bytes()).hexdigest() == orig_t_sha
-    assert hashlib.sha256((tdir / "xah-live-budget.db").read_bytes()).hexdigest() == orig_b_sha
-    assert not (tdir / "restore.journal.json").exists()
-
-    # 6. Interrupted restore recovery (simulate SIGKILL mid-commit leaving restore.journal.json + .restore_prev_crash)
-    prev_dir = tdir / ".restore_prev_crash"
-    prev_dir.mkdir()
-    (prev_dir / "tommy.db").write_bytes((tdir / "tommy.db").read_bytes())
-    (tdir / "tommy.db").write_bytes((bdir / "tommy.db").read_bytes())  # partially overwritten
-    (tdir / "restore.journal.json").write_text(
-        json.dumps({"txid": "crash", "state": "COMMITTING", "prev_dir": ".restore_prev_crash", "stage_dir": "", "added_files": []}),
-        encoding="utf-8",
-    )
-    # Normal restore MUST refuse while journal exists
-    rc_blk, _, err_blk = _run_real_restore_python(bdir, tdir, allow_overwrite=True)
-    assert rc_blk != 0 and "Unrecovered restore.journal.json" in err_blk
-    # --recover MUST restore original tommy.db and clear journal!
-    rc_rec, out_rec, _ = _run_real_restore_python(bdir, tdir, extra_env={"RECOVER_ONLY": "1"})
-    assert rc_rec == 0 and "RECOVERY_OK" in out_rec
-    assert hashlib.sha256((tdir / "tommy.db").read_bytes()).hexdigest() == orig_t_sha
-    assert not (tdir / "restore.journal.json").exists()
 
 
 def test_readyz_blocks_on_pending_restore_journal_and_internal_sso_adapter(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

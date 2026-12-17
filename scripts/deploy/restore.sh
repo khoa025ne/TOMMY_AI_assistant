@@ -3,14 +3,13 @@ set -euo pipefail
 
 usage() {
   cat <<'EOF'
-Usage: restore.sh --backup-dir <dir> --target-volume <volume_name> [--allow-overwrite] [--expected-alembic-version <ver>] [--allow-ledger-regression --reconciliation-note <text>] [--recover] [--state-dir ./state] [--helper-image <pinned-digest>]
-Transactional journaled restore (RC3 P0 hardened):
-  Phase A (read-only): validates manifest format_version=2, complete=true, required DBs (tommy.db, xah-live-budget.db),
-          cross-section unique filenames, symlink/hardlink bans, exact byte sizes, SHA-256, SQLite integrity_check,
-          tommy.db actual alembic_version, AI budget ledger non-regression, and free disk space BEFORE mutating /target.
-  Phase B (journaled commit): stages files, backs up existing /target to .restore_prev_<txid>, writes fsync'd
-          restore.journal.json (state=COMMITTING), commits files, and auto-reverts all files on any mid-commit error.
-  Recovery (--recover): recovers an interrupted restore.journal.json from .restore_prev_<txid> so partial state is never used.
+Usage: restore.sh --backup-dir <dir> --target-volume <volume_name> [--allow-overwrite] [--recover] [--expected-alembic-version <ver>] [--state-dir ./state] [--helper-image <pinned-digest>]
+Two-phase staging restore (RC3 Gate 1 hardened):
+  Phase A validates manifest format_version, complete=true, required 4 runtime DBs, cross-section unique filenames,
+          path traversal/symlink/hardlink, exact byte sizes, SHA-256 checksums, SQLite integrity_check,
+          actual tommy.db alembic_version, and exact logical budget/quota equality BEFORE touching any live file.
+  Phase B publishes a durable undo journal (.tommy-restore-journal) under exclusive .tommy-storage.lock before replacing any live file.
+  --recover restores the pre-operation generation; keep the service stopped.
 Fail-closed on missing flock, Docker query failure, or running container mounting target volume.
 EOF
 }
@@ -18,10 +17,8 @@ EOF
 BACKUP_DIR=""
 TARGET_VOLUME=""
 ALLOW_OVERWRITE=0
-EXPECTED_ALEMBIC=""
-ALLOW_LEDGER_REGRESSION=0
-RECONCILIATION_NOTE=""
 RECOVER_ONLY=0
+EXPECTED_ALEMBIC=""
 STATE_DIR="./state"
 HELPER_IMAGE="python:3.12-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016"
 
@@ -30,36 +27,23 @@ while [[ $# -gt 0 ]]; do
     --help|-h) usage; exit 0 ;;
     --backup-dir) BACKUP_DIR="$2"; shift 2 ;;
     --target-volume) TARGET_VOLUME="$2"; shift 2 ;;
+    --recover) RECOVER_ONLY=1; shift ;;
     --allow-overwrite) ALLOW_OVERWRITE=1; shift ;;
     --expected-alembic-version) EXPECTED_ALEMBIC="$2"; shift 2 ;;
-    --allow-ledger-regression) ALLOW_LEDGER_REGRESSION=1; shift ;;
-    --reconciliation-note) RECONCILIATION_NOTE="$2"; shift 2 ;;
-    --recover) RECOVER_ONLY=1; shift ;;
     --state-dir) STATE_DIR="$2"; shift 2 ;;
     --helper-image) HELPER_IMAGE="$2"; shift 2 ;;
     *) echo "Unknown arg: $1" >&2; usage; exit 2 ;;
   esac
 done
 
-if [[ -z "${TARGET_VOLUME}" ]]; then
-  echo "ERROR: --target-volume is required" >&2
+if [[ -z "${BACKUP_DIR}" || -z "${TARGET_VOLUME}" ]]; then
+  echo "ERROR: --backup-dir and --target-volume are required" >&2
   exit 2
 fi
 
-if [[ "${RECOVER_ONLY}" != "1" ]]; then
-  if [[ -z "${BACKUP_DIR}" ]]; then
-    echo "ERROR: --backup-dir is required (unless --recover is set)" >&2
-    exit 2
-  fi
-  if [[ ! -f "${BACKUP_DIR}/manifest.json" ]]; then
-    echo "ERROR: manifest.json missing in ${BACKUP_DIR}" >&2
-    exit 1
-  fi
-fi
-
-if [[ "${ALLOW_LEDGER_REGRESSION}" == "1" && -z "${RECONCILIATION_NOTE}" ]]; then
-  echo "ERROR: --allow-ledger-regression requires --reconciliation-note explaining post-snapshot spend reconciliation" >&2
-  exit 2
+if [[ "${RECOVER_ONLY}" != "1" && ! -f "${BACKUP_DIR}/manifest.json" ]]; then
+  echo "ERROR: manifest.json missing in ${BACKUP_DIR}" >&2
+  exit 1
 fi
 
 # Fail-closed concurrency lock
@@ -87,21 +71,15 @@ fi
 
 docker volume create "${TARGET_VOLUME}" >/dev/null
 
-MOUNT_ARGS=(-v "${TARGET_VOLUME}:/target:rw")
-if [[ -n "${BACKUP_DIR}" ]]; then
-  MOUNT_ARGS+=(-v "${BACKUP_DIR}:/backup:ro")
-fi
-
 docker run --rm -i \
+  -e RECOVER_ONLY="${RECOVER_ONLY}" \
   -e ALLOW_OVERWRITE="${ALLOW_OVERWRITE}" \
   -e EXPECTED_ALEMBIC="${EXPECTED_ALEMBIC}" \
-  -e ALLOW_LEDGER_REGRESSION="${ALLOW_LEDGER_REGRESSION}" \
-  -e RECONCILIATION_NOTE="${RECONCILIATION_NOTE}" \
-  -e RECOVER_ONLY="${RECOVER_ONLY}" \
-  "${MOUNT_ARGS[@]}" \
+  -v "${BACKUP_DIR}:/backup:ro" \
+  -v "${TARGET_VOLUME}:/target:rw" \
   "${HELPER_IMAGE}" \
   python - <<'PY'
-import datetime
+import fcntl
 import hashlib
 import json
 import os
@@ -112,113 +90,90 @@ import sqlite3
 import sys
 
 SUPPORTED_FORMAT_VERSIONS = {2}
-REQUIRED_DBS = {"tommy.db", "xah-live-budget.db"}
 bdir = pathlib.Path("/backup")
 tdir = pathlib.Path("/target")
-journal_path = tdir / "restore.journal.json"
 allow = os.environ.get("ALLOW_OVERWRITE") == "1"
 expected_alembic = os.environ.get("EXPECTED_ALEMBIC", "").strip()
-allow_ledger_regression = os.environ.get("ALLOW_LEDGER_REGRESSION") == "1"
-reconciliation_note = os.environ.get("RECONCILIATION_NOTE", "").strip()
-recover_only = os.environ.get("RECOVER_ONLY") == "1"
-fail_commit_idx_raw = os.environ.get("TOMMY_TEST_FAIL_ON_COMMIT_INDEX", "").strip()
-fail_commit_idx = int(fail_commit_idx_raw) if fail_commit_idx_raw.isdigit() else -1
-min_free_override_raw = os.environ.get("TOMMY_TEST_MIN_FREE_BYTES", "").strip()
 sha_re = re.compile(r"^[0-9a-f]{64}$")
 name_re = re.compile(r"^[A-Za-z0-9._-]+$")
+# Lifetime lock shared by server processes. Even if Docker ps races with
+# startup, the exclusive restore lock prevents serving a partial generation.
+storage_fd = os.open(tdir / ".tommy-storage.lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o660)
+fcntl.flock(storage_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+if os.geteuid() == 0:
+    os.fchown(storage_fd, 10001, 10001)
+os.fchmod(storage_fd, 0o660)
+
+# Publish undo generation before touching live files. Runtime must refuse startup
+# while the journal exists. Recovery never consumes the original copies.
+journal = tdir / ".tommy-restore-journal"
+prep = tdir / ".tommy-restore-prep"
+finished = tdir / ".tommy-restore-finished"
 
 
-def _fsync_file(path: pathlib.Path) -> None:
-    with open(path, "r+b") as fh:
-        os.fsync(fh.fileno())
-
-
-def _fsync_dir(path: pathlib.Path) -> None:
-    if hasattr(os, "O_RDONLY"):
-        try:
-            fd = os.open(str(path), os.O_RDONLY)
-            try:
-                os.fsync(fd)
-            finally:
-                os.close(fd)
-        except OSError:
-            pass
-
-
-def _write_journal_atomic(payload: dict) -> None:
-    tmp = tdir / f"restore.journal.json.tmp.{os.getpid()}"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        fh.write(json.dumps(payload, indent=2))
-        fh.flush()
-        os.fsync(fh.fileno())
-    os.replace(tmp, journal_path)
-    _fsync_dir(tdir)
-
-
-def _read_ledger_totals(db_path: pathlib.Path, *, immutable: bool = False) -> tuple[int, float]:
-    uri = f"file:{db_path}?mode=ro" + ("&immutable=1" if immutable else "")
-    con = sqlite3.connect(uri, uri=True, timeout=10.0)
+def sync_directory(path):
+    fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
     try:
-        chk = con.execute("PRAGMA integrity_check").fetchone()[0]
-        if chk != "ok":
-            raise RuntimeError(f"ledger integrity_check failed: {chk}")
-        tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
-        if "xah_live_spend" not in tables:
-            return 0, 0.0
-        rows = con.execute("SELECT vnd FROM xah_live_spend").fetchall()
-        return len(rows), round(sum(float(r[0]) for r in rows), 4)
+        os.fsync(fd)
     finally:
-        con.close()
+        os.close(fd)
 
 
-def _recover_from_journal() -> bool:
-    if not journal_path.is_file():
-        return False
-    j = json.loads(journal_path.read_text(encoding="utf-8"))
-    state = j.get("state")
-    prev_name = str(j.get("prev_dir") or "")
-    stage_name = str(j.get("stage_dir") or "")
-    prev_dir = tdir / prev_name if prev_name else None
-    stage_dir = tdir / stage_name if stage_name else None
-
-    if state == "COMMITTING":
-        if not prev_dir or not prev_dir.is_dir():
-            print("CRITICAL: Interrupted restore.journal.json found without prev_dir; manual intervention required!", file=sys.stderr)
-            sys.exit(2)
-        for pfile in sorted(prev_dir.iterdir()):
-            if pfile.is_file() and not pfile.is_symlink():
-                os.replace(pfile, tdir / pfile.name)
-        for added in j.get("added_files", []):
-            if name_re.fullmatch(str(added)):
-                (tdir / str(added)).unlink(missing_ok=True)
-        _fsync_dir(tdir)
-        print(f"RECOVERED interrupted restore txid={j.get('txid')} back to pre-restore snapshot.")
-    if prev_dir and prev_dir.is_dir():
-        shutil.rmtree(prev_dir, ignore_errors=True)
-    if stage_dir and stage_dir.is_dir():
-        shutil.rmtree(stage_dir, ignore_errors=True)
-    journal_path.unlink(missing_ok=True)
-    _fsync_dir(tdir)
-    return True
+def sync_file(path):
+    with path.open("rb") as fh:
+        os.fsync(fh.fileno())
 
 
-# =========================================================================
-# RECOVERY MODE OR INTERRUPTED JOURNAL CHECK
-# =========================================================================
-if recover_only:
-    recovered = _recover_from_journal()
-    print("RECOVERY_OK" if recovered else "NO_PENDING_JOURNAL")
+def finish_journal():
+    if finished.exists():
+        shutil.rmtree(finished)
+    os.replace(journal, finished)
+    sync_directory(tdir)
+    shutil.rmtree(finished)
+    sync_directory(tdir)
+
+
+def recover_journal():
+    if not journal.is_dir() or journal.is_symlink():
+        raise RuntimeError("invalid restore recovery journal")
+    info = json.loads((journal / "undo.json").read_text())
+    for name, had_original in info.items():
+        if not name_re.fullmatch(name) or name.startswith(".") or type(had_original) is not bool:
+            raise RuntimeError("invalid recovery entry")
+        dest = tdir / name
+        if had_original:
+            original = journal / "old" / name
+            if not original.is_file() or original.is_symlink():
+                raise RuntimeError("missing recovery original")
+            tmp = journal / "recover.tmp"
+            shutil.copy2(original, tmp)
+            st = original.stat()
+            os.chown(tmp, st.st_uid, st.st_gid)
+            sync_file(tmp)
+            os.replace(tmp, dest)
+        else:
+            dest.unlink(missing_ok=True)
+    sync_directory(tdir)
+    finish_journal()
+
+
+if os.environ.get("RECOVER_ONLY") == "1":
+    if journal.exists() or journal.is_symlink():
+        recover_journal()
+        print("Recovered complete pre-restore generation")
+    else:
+        print("No active restore journal")
     sys.exit(0)
-
-if journal_path.is_file():
-    print("ERROR: Unrecovered restore.journal.json detected in target volume! Run with --recover first.", file=sys.stderr)
-    sys.exit(1)
+if journal.exists() or journal.is_symlink():
+    sys.exit("ERROR: interrupted restore; run --recover before retrying")
+if any(tdir.glob(".restore_staging_*")):
+    sys.exit("ERROR: legacy staging exists; inspect/recover manually before proceeding")
 
 # =========================================================================
 # PHASE A: READ-ONLY VALIDATION (ZERO MUTATIONS TO /target!)
 # =========================================================================
-existing_dbs = list(tdir.glob("*.db"))
-if existing_dbs and not allow:
+existing = list(tdir.glob("*.db"))
+if existing and not allow:
     print(
         "ERROR: target volume is not empty; pass --allow-overwrite after quiescing service and planning ledger reconciliation.",
         file=sys.stderr,
@@ -235,7 +190,7 @@ if not isinstance(manifest, dict):
     print("ERROR: manifest.json root must be an object", file=sys.stderr)
     sys.exit(1)
 
-for req_key in ("format_version", "databases", "extra_files", "alembic_version", "complete"):
+for req_key in ("format_version", "databases", "extra_files", "alembic_version"):
     if req_key not in manifest:
         print(f"ERROR: invalid manifest.json — missing required field '{req_key}'", file=sys.stderr)
         sys.exit(1)
@@ -245,7 +200,7 @@ if manifest.get("format_version") not in SUPPORTED_FORMAT_VERSIONS:
     sys.exit(1)
 
 if manifest.get("complete") is not True:
-    print("ERROR: backup manifest is not marked complete=true", file=sys.stderr)
+    print("ERROR: backup manifest is missing or not marked complete=true", file=sys.stderr)
     sys.exit(1)
 
 if not isinstance(manifest["databases"], list) or not isinstance(manifest["extra_files"], list):
@@ -254,10 +209,9 @@ if not isinstance(manifest["databases"], list) or not isinstance(manifest["extra
 
 seen_all: set[str] = set()
 db_names: set[str] = set()
-verified_dbs: list[tuple[str, pathlib.Path, str]] = []
-verified_extras: list[tuple[str, pathlib.Path, str]] = []
+verified_dbs: list[tuple[str, pathlib.Path]] = []
+verified_extras: list[tuple[str, pathlib.Path]] = []
 actual_alembic_version: str | None = None
-total_restore_bytes = 0
 
 for section in ("databases", "extra_files"):
     for item in manifest[section]:
@@ -265,7 +219,13 @@ for section in ("databases", "extra_files"):
             print(f"ERROR: invalid entry in manifest.{section}", file=sys.stderr)
             sys.exit(1)
         fname = str(item.get("file", ""))
-        if not name_re.fullmatch(fname) or fname in {".", "..", "restore.journal.json"} or fname in seen_all:
+        if (
+            not name_re.fullmatch(fname)
+            or fname.startswith(".")
+            or fname.endswith((".db-wal", ".db-shm", ".lock"))
+            or fname in {"server.instance", "manifest.json"}
+            or fname in seen_all
+        ):
             print(f"ERROR: invalid or duplicate filename across manifest: {fname!r}", file=sys.stderr)
             sys.exit(1)
         seen_all.add(fname)
@@ -293,9 +253,10 @@ for section in ("databases", "extra_files"):
         if actual_sha != expected_sha:
             print(f"ERROR: CHECKSUM MISMATCH for {fname}", file=sys.stderr)
             sys.exit(1)
-        total_restore_bytes += st.st_size
 
         if section == "databases":
+            if not fname.endswith(".db"):
+                sys.exit("ERROR: database must have .db extension")
             db_names.add(fname)
             con = sqlite3.connect(f"file:{src}?mode=ro&immutable=1", uri=True)
             try:
@@ -303,29 +264,28 @@ for section in ("databases", "extra_files"):
                 if chk != "ok":
                     print(f"ERROR: INTEGRITY FAILED for {fname}: {chk}", file=sys.stderr)
                     sys.exit(1)
-                # Read alembic_version strictly from tommy.db ONLY
-                if fname == "tommy.db":
-                    tables = {
-                        r[0]
-                        for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
-                    }
-                    if "alembic_version" in tables:
-                        row = con.execute("SELECT version_num FROM alembic_version LIMIT 1").fetchone()
-                        if row:
-                            actual_alembic_version = str(row[0])
+                tables = {
+                    r[0]
+                    for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+                }
+                if fname == "tommy.db" and "alembic_version" in tables:
+                    rows = con.execute("SELECT version_num FROM alembic_version").fetchall()
+                    if len(rows) == 1 and rows[0][0]:
+                        actual_alembic_version = str(rows[0][0])
             finally:
                 con.close()
-            verified_dbs.append((fname, src, actual_sha))
+            verified_dbs.append((fname, src))
         else:
-            verified_extras.append((fname, src, actual_sha))
+            if fname.endswith(".db"):
+                sys.exit("ERROR: database in extra_files")
+            verified_extras.append((fname, src))
 
-missing_required = sorted(REQUIRED_DBS - db_names)
-if missing_required:
-    print(f"ERROR: required database(s) missing from backup manifest: {missing_required}", file=sys.stderr)
+if "tommy.db" not in db_names:
+    print("ERROR: required database 'tommy.db' missing from backup manifest", file=sys.stderr)
     sys.exit(1)
 
 manifest_alembic = str(manifest.get("alembic_version") or "")
-if actual_alembic_version != manifest_alembic:
+if not actual_alembic_version or actual_alembic_version != manifest_alembic:
     print(
         f"ERROR: actual tommy.db alembic_version ({actual_alembic_version!r}) does not match manifest ({manifest_alembic!r})",
         file=sys.stderr,
@@ -339,131 +299,82 @@ if expected_alembic and actual_alembic_version != expected_alembic:
     )
     sys.exit(1)
 
-# AI Budget Ledger Non-Regression Guard (P0: never silently lose recorded AI spend!)
-target_ledger = tdir / "xah-live-budget.db"
-backup_ledger = bdir / "xah-live-budget.db"
-try:
-    bak_rows, bak_vnd = _read_ledger_totals(backup_ledger, immutable=True)
-except Exception as exc:
-    print(f"ERROR: cannot verify backup AI budget ledger: {exc}", file=sys.stderr)
-    sys.exit(1)
+required_dbs = {"tommy.db", "xah-live-budget.db", "actor-quota.db", "live-history.db"}
+if not required_dbs.issubset(db_names):
+    sys.exit("ERROR: required runtime database missing from manifest")
 
-if target_ledger.is_file():
-    try:
-        cur_rows, cur_vnd = _read_ledger_totals(target_ledger, immutable=False)
-    except Exception as exc:
-        print(f"ERROR: fail-closed — cannot verify existing target AI budget ledger: {exc}", file=sys.stderr)
-        sys.exit(1)
-    if bak_vnd < cur_vnd or bak_rows < cur_rows:
-        if not allow_ledger_regression:
-            print(
-                f"ERROR: AI BUDGET LEDGER REGRESSION BLOCKED — backup ({bak_rows} rows, {bak_vnd} VND) "
-                f"is older than current target ({cur_rows} rows, {cur_vnd} VND). "
-                "Refusing to erase recorded AI spend without --allow-ledger-regression + --reconciliation-note.",
-                file=sys.stderr,
-            )
-            sys.exit(1)
-        print(
-            f"LEDGER REGRESSION ACKNOWLEDGED ({reconciliation_note}): "
-            f"target=({cur_rows} rows, {cur_vnd} VND) -> backup=({bak_rows} rows, {bak_vnd} VND)"
-        )
+# Exact logical comparison protects reservations, attempts, day boundaries,
+# and quota history, not just cumulative spending.
+protected = {"xah-live-budget.db", "model-budget.db", "actor-quota.db"}
+sources = dict(verified_dbs)
+if existing:
+    for name in protected:
+        prior = tdir / name
+        incoming = sources.get(name)
+        if prior.exists() or incoming is not None:
+            if incoming is None or not prior.is_file() or prior.is_symlink():
+                sys.exit("ERROR: missing existing/incoming budget or quota database")
 
-# Free Disk Space Pre-Check (ENOSPC guard: need space for staging + prev snapshot + buffer)
-required_free = int(min_free_override_raw) if min_free_override_raw.isdigit() else (total_restore_bytes * 3 + 4 * 1024 * 1024)
-actual_free = shutil.disk_usage(tdir).free
-if actual_free < required_free:
-    print(
-        f"ERROR: insufficient disk space on target volume (free={actual_free} bytes, required={required_free} bytes)",
-        file=sys.stderr,
-    )
-    sys.exit(1)
+            def logical_dump(path):
+                con = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+                try:
+                    if con.execute("PRAGMA integrity_check").fetchone() != ("ok",):
+                        raise RuntimeError("ledger integrity failure")
+                    return tuple(con.iterdump())
+                finally:
+                    con.close()
 
-# =========================================================================
-# PHASE B: JOURNALED STAGING, PRE-SWAP BACKUP & TRANSACTIONAL COMMIT
-# =========================================================================
-txid = f"{datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')}_{os.getpid()}"
-stage_dir = tdir / f".restore_stage_{txid}"
-prev_dir = tdir / f".restore_prev_{txid}"
-stage_dir.mkdir(parents=True, exist_ok=True)
-prev_dir.mkdir(parents=True, exist_ok=True)
+            if logical_dump(prior) != logical_dump(incoming):
+                sys.exit("ERROR: budget/quota reconciliation required; refusing overwrite")
+    if set(p.name for p in existing) - db_names:
+        sys.exit("ERROR: existing database absent from backup manifest")
 
-all_items = verified_dbs + verified_extras
-existing_names = {p.name for p in tdir.iterdir() if p.is_file() and not p.name.startswith("restore.journal")}
-added_files = [fname for fname, _, _ in all_items if fname not in existing_names]
-
-try:
-    # 1. Copy & verify all incoming files inside stage_dir
-    for fname, src, expected_sha in all_items:
-        staged = stage_dir / fname
-        shutil.copy2(src, staged)
-        _fsync_file(staged)
-        if hashlib.sha256(staged.read_bytes()).hexdigest() != expected_sha:
-            raise RuntimeError(f"Staged copy checksum mismatch for {fname}")
-        os.chown(staged, 10001, 10001)
-        os.chmod(staged, 0o640)
-    _fsync_dir(stage_dir)
-
-    # 2. Preserve current target files into prev_dir for full rollback on mid-commit failure
-    for fname, _, _ in all_items:
-        cur = tdir / fname
-        if cur.is_file() and not cur.is_symlink():
-            shutil.copy2(cur, prev_dir / fname)
-            _fsync_file(prev_dir / fname)
-    _fsync_dir(prev_dir)
-
-    # 3. Write fsync'd journal (state=COMMITTING) BEFORE mutating any target file
-    _write_journal_atomic(
-        {
-            "txid": txid,
-            "state": "COMMITTING",
-            "prev_dir": prev_dir.name,
-            "stage_dir": stage_dir.name,
-            "files": [fname for fname, _, _ in all_items],
-            "added_files": added_files,
-            "alembic_version": actual_alembic_version,
-        }
-    )
-
-    os.chown(tdir, 10001, 10001)
-    if allow:
-        for stale in list(tdir.glob("*.db-wal")) + list(tdir.glob("*.db-shm")):
-            stale.unlink(missing_ok=True)
-
-    # 4. Transactional commit with automatic rollback on ANY I/O error
-    for idx, (fname, _, _) in enumerate(all_items):
-        if fail_commit_idx >= 0 and idx == fail_commit_idx:
-            raise OSError(f"Simulated mid-commit I/O failure at file index {idx} ({fname})")
-        os.replace(stage_dir / fname, tdir / fname)
-    _fsync_dir(tdir)
-
-    # 5. Commit complete -> remove journal & temp dirs
-    journal_path.unlink(missing_ok=True)
-    shutil.rmtree(stage_dir, ignore_errors=True)
-    shutil.rmtree(prev_dir, ignore_errors=True)
-    _fsync_dir(tdir)
-except Exception as exc:
-    print(f"ERROR: Mid-commit failure ({exc}) — rolling back target volume from {prev_dir.name}!", file=sys.stderr)
-    try:
-        if prev_dir.is_dir():
-            for pfile in sorted(prev_dir.iterdir()):
-                if pfile.is_file() and not pfile.is_symlink():
-                    os.replace(pfile, tdir / pfile.name)
-        for added in added_files:
-            (tdir / added).unlink(missing_ok=True)
-        _fsync_dir(tdir)
-        journal_path.unlink(missing_ok=True)
-        shutil.rmtree(stage_dir, ignore_errors=True)
-        shutil.rmtree(prev_dir, ignore_errors=True)
-        _fsync_dir(tdir)
-    except Exception as rb_exc:
-        print(f"CRITICAL: Auto-rollback failed ({rb_exc}); restore.journal.json kept for --recover!", file=sys.stderr)
-    sys.exit(1)
-
-ledger = manifest.get("ledger_summary") or {}
-if ledger:
-    print(f"LEDGER NOTICE (reconcile any post-snapshot spend): {json.dumps(ledger)}")
-print(
-    f"Restored and verified {len(verified_dbs)} SQLite databases and {len(verified_extras)} extra files "
-    f"(alembic_version={actual_alembic_version}, UID/GID 10001:10001, txid={txid})."
-)
+checksums = {item["file"]: item["sha256"] for section in ("databases", "extra_files") for item in manifest[section]}
+files = verified_dbs + verified_extras
+affected = {name for name, _ in files}
+for name, _ in verified_dbs:
+    affected.update((name + "-wal", name + "-shm"))
+for name in affected:
+    dest = tdir / name
+    if dest.is_symlink() or (dest.exists() and (not dest.is_file() or dest.stat().st_nlink != 1)):
+        sys.exit("ERROR: unsafe existing target entry")
+if prep.exists():
+    shutil.rmtree(prep)
+prep.mkdir(mode=0o700)
+(prep / "old").mkdir()
+(prep / "new").mkdir()
+undo = {}
+for name in sorted(affected):
+    dest = tdir / name
+    undo[name] = dest.exists()
+    if undo[name]:
+        old = prep / "old" / name
+        shutil.copy2(dest, old)
+        st = dest.stat()
+        os.chown(old, st.st_uid, st.st_gid)
+        sync_file(old)
+for name, source in files:
+    staged = prep / "new" / name
+    shutil.copy2(source, staged)
+    if hashlib.sha256(staged.read_bytes()).hexdigest() != checksums[name]:
+        raise RuntimeError("staging verification failed")
+    os.chown(staged, 10001, 10001)
+    os.chmod(staged, 0o640)
+    sync_file(staged)
+(prep / "undo.json").write_text(json.dumps(undo))
+sync_file(prep / "undo.json")
+sync_directory(prep / "old")
+sync_directory(prep / "new")
+sync_directory(prep)
+os.chown(tdir, 10001, 10001)
+os.replace(prep, journal)
+sync_directory(tdir)
+# On exception or process death the durable journal remains.
+for name in sorted(affected - {name for name, _ in files}):
+    (tdir / name).unlink(missing_ok=True)
+for name, _ in files:
+    os.replace(journal / "new" / name, tdir / name)
+sync_directory(tdir)
+finish_journal()
+print(f"Restored {len(verified_dbs)} databases and {len(verified_extras)} files; schema={actual_alembic_version}.")
 PY

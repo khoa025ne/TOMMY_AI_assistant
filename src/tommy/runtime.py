@@ -325,6 +325,8 @@ def _get_shared_neural_embedding(vector_lab: Path) -> LocalNeuralEmbedding:
 class LocalRuntime:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
+        if (settings.storage_dir / ".tommy-restore-journal").exists() or any(settings.storage_dir.glob(".restore_staging_*")):
+            raise RuntimeError("Unresolved restore transaction; recover storage before startup")
         self.engine: Engine = create_sqlite_engine(database_path(settings.storage_dir, "tommy.db"))
         self.sessions = SQLiteSessionStore(self.engine)
         self.conversations = SQLiteConversationStore(self.engine)

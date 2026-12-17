@@ -52,8 +52,8 @@ fi
 docker volume inspect "${VOLUME}" >/dev/null
 
 TIMESTAMP="$(date -u +%Y%m%dT%H%M%SZ)"
-TARGET_DIR="${OUT_DIR%/}/tommy-backup-${PROJECT}-${TIMESTAMP}"
-mkdir -p "${TARGET_DIR}"
+mkdir -p "${OUT_DIR}"
+TARGET_DIR="$(mktemp -d "${OUT_DIR%/}/tommy-backup-${PROJECT}-${TIMESTAMP}-XXXXXX")"
 chmod 700 "${TARGET_DIR}"
 
 docker run --rm -i \
@@ -76,6 +76,8 @@ src = pathlib.Path("/source")
 dst = pathlib.Path("/backup")
 skip_suffixes = (".db-wal", ".db-shm", ".lock")
 skip_names = {"server.instance", "server.lock"}
+if (src / ".tommy-restore-journal").exists() or any(src.glob(".restore_staging_*")):
+    sys.exit("ERROR: unresolved restore transaction; recover before backup")
 
 manifest = {
     "format_version": 2,
@@ -114,9 +116,9 @@ for db in sorted(src.glob("*.db")):
             for r in dcon.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
         }
         if db.name == "tommy.db" and "alembic_version" in tables:
-            row = dcon.execute("SELECT version_num FROM alembic_version LIMIT 1").fetchone()
-            if row:
-                manifest["alembic_version"] = str(row[0])
+            rows = dcon.execute("SELECT version_num FROM alembic_version").fetchall()
+            if len(rows) == 1 and rows[0][0]:
+                manifest["alembic_version"] = str(rows[0][0])
         if "xah_live_spend" in tables:
             rows = dcon.execute("SELECT vnd FROM xah_live_spend").fetchall()
             manifest["ledger_summary"][db.name] = {
@@ -154,8 +156,9 @@ for entry in sorted(src.iterdir()):
         }
     )
 
-if not manifest["databases"]:
-    print("ERROR: zero SQLite databases found in source volume; refusing empty backup", file=sys.stderr)
+required_dbs = {"tommy.db", "xah-live-budget.db", "actor-quota.db", "live-history.db"}
+if not required_dbs.issubset({item["file"] for item in manifest["databases"]}) or not manifest["alembic_version"]:
+    print("ERROR: missing database or tommy.db schema revision; refusing incomplete backup", file=sys.stderr)
     sys.exit(1)
 
 manifest["complete"] = True

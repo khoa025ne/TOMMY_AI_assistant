@@ -272,16 +272,16 @@ echo "L2-08_NEG6_LEDGER_123_VND_NON_REGRESSION=PASS (preserved=${LEDGER_AFTER_BL
 docker run --rm -v tommy-ci-qa-neg-target:/target:rw "${HELPER_IMG}" python -c '
 import json, pathlib, shutil
 t = pathlib.Path("/target")
-p = t / ".restore_prev_sigkill"
-p.mkdir(exist_ok=True)
-shutil.copy2(t / "tommy.db", p / "tommy.db")
+j = t / ".tommy-restore-journal"
+(j / "old").mkdir(parents=True, exist_ok=True)
+shutil.copy2(t / "tommy.db", j / "old" / "tommy.db")
 (t / "tommy.db").write_bytes(b"PARTIAL_CORRUPT_MID_COMMIT")
-(t / "restore.journal.json").write_text(json.dumps({"txid":"sigkill","state":"COMMITTING","prev_dir":".restore_prev_sigkill","stage_dir":"","added_files":[]}))
+(j / "undo.json").write_text(json.dumps({"tommy.db": True}))
 '
 if bash scripts/deploy/restore.sh --backup-dir "${LATEST_BACKUP}" --target-volume tommy-ci-qa-neg-target --allow-overwrite --state-dir "${QA_STATE_DIR}" 2>/dev/null; then
-  echo "ERROR: restore.sh must block when unrecovered restore.journal.json exists!" >&2; exit 1
+  echo "ERROR: restore.sh must block when unrecovered .tommy-restore-journal exists!" >&2; exit 1
 fi
-bash scripts/deploy/restore.sh --target-volume tommy-ci-qa-neg-target --recover --state-dir "${QA_STATE_DIR}" | grep -q "RECOVERY_OK"
+bash scripts/deploy/restore.sh --backup-dir "${LATEST_BACKUP}" --target-volume tommy-ci-qa-neg-target --recover --state-dir "${QA_STATE_DIR}" | grep -q "Recovered complete pre-restore generation"
 RECOVERED_SHA="$(docker run --rm -v tommy-ci-qa-neg-target:/target:ro "${HELPER_IMG}" python -c 'import hashlib,pathlib; print(hashlib.sha256(pathlib.Path("/target/tommy.db").read_bytes()).hexdigest())')"
 [[ "${RECOVERED_SHA}" == "${SENTINEL_BEFORE}" ]] || { echo "ERROR: --recover did not restore exact original tommy.db!" >&2; exit 1; }
 echo "L2-08_NEG7_INTERRUPTED_JOURNAL_RECOVERY=PASS" >> l2-evidence/l2-08-backup.txt
@@ -416,19 +416,17 @@ grep -q '"rollback_status": "SUCCESS"' "${QA_STATE_DIR}/active-release.json"
 bash scripts/deploy/smoke-test.sh --base-url http://127.0.0.1:18110 >/dev/null
 verify_qa_data_and_ledger "post-auto-rollback-v1"
 cp "${QA_STATE_DIR}/active-release.json" l2-evidence/l2-09-active-release.json
-# Verify BROKEN_DIGEST is strictly in failed_candidate_image and NEVER in known_good_image or previous_successful_image!
-python3 - "${QA_STATE_DIR}/active-release.json" "${GOOD_V1_DIGEST}" "${BROKEN_DIGEST}" <<'PY'
+# Verify BROKEN_DIGEST is strictly in failed_candidate and NEVER in previous_image or current_image!
+python3 - "${QA_STATE_DIR}/active-release.json" "${BROKEN_DIGEST}" <<'PY'
 import json, sys
-d = json.load(open(sys.argv[1], encoding="utf-8"))
-good, broken = sys.argv[2], sys.argv[3]
-assert d["known_good_image"] == good, f"known_good_image corrupted: {d}"
-assert d["previous_successful_image"] == good, f"previous_successful_image corrupted: {d}"
-assert d["failed_candidate_image"] == broken, f"failed_candidate_image missing: {d}"
-assert d.get("previous_image") != broken, f"legacy previous_image contains broken digest: {d}"
+state = json.load(open(sys.argv[1], encoding="utf-8"))
+assert state["failed_candidate"] == sys.argv[2], f"failed_candidate missing: {state}"
+assert state.get("previous_image") != sys.argv[2], f"previous_image contains broken digest: {state}"
+assert state.get("current_image") != sys.argv[2], f"current_image contains broken digest: {state}"
 PY
 echo "L2-09_FORCED_FAILURE_AUTO_ROLLBACK=PASS AUTO_ROLLBACK_MS=${ROLLBACK_MS}" >> l2-evidence/l2-09-update-rollback.txt
 
-# 4b. Default rollback (NO --known-good-image flag) after forced failure -> MUST choose GOOD_V1_DIGEST (never BROKEN_DIGEST!)
+# 4b. Default rollback (NO --known-good-image flag) after forced failure -> MUST choose verified previous_image (GOOD_V2), NEVER BROKEN_DIGEST!
 bash scripts/deploy/rollback.sh \
   --project tommy-ci-qa \
   --compose-file deploy/local/compose.yaml \
@@ -437,19 +435,29 @@ bash scripts/deploy/rollback.sh \
   --base-url http://127.0.0.1:18110 \
   --image-var TOMMY_QA_IMAGE >/dev/null
 CID="$(docker compose -p tommy-ci-qa --env-file deploy/local/qa.env -f deploy/local/compose.yaml ps -q tommy-api)"
-[[ "$(docker inspect "${CID}" --format '{{.Image}}')" == "${GOOD_V1_ID}" ]] || { echo "ERROR: Default rollback did not stay on GOOD_V1!" >&2; exit 1; }
-verify_qa_data_and_ledger "post-default-rollback-v1"
+[[ "$(docker inspect "${CID}" --format '{{.Image}}')" == "${GOOD_V2_ID}" ]] || { echo "ERROR: Default rollback did not switch to verified GOOD_V2!" >&2; exit 1; }
+verify_qa_data_and_ledger "post-default-rollback-v2"
 echo "L2-09_DEFAULT_ROLLBACK_AFTER_FORCED_FAILURE=PASS" >> l2-evidence/l2-09-update-rollback.txt
 
-# 4c. Post-migration schema-changed failure -> MUST exit 3 with BLOCKED_SCHEMA_MIGRATED (refuse blind auto-rollback!)
+# Roll back cleanly to GOOD_V1 for post-migration & lock/drift tests
+bash scripts/deploy/rollback.sh \
+  --known-good-image "${GOOD_V1_DIGEST}" \
+  --project tommy-ci-qa \
+  --compose-file deploy/local/compose.yaml \
+  --env-file deploy/local/qa.env \
+  --state-dir "${QA_STATE_DIR}" \
+  --base-url http://127.0.0.1:18110 \
+  --image-var TOMMY_QA_IMAGE >/dev/null
+CID="$(docker compose -p tommy-ci-qa --env-file deploy/local/qa.env -f deploy/local/compose.yaml ps -q tommy-api)"
+
+# 4c. Post-migration schema-changed failure -> MUST fail closed (ROLLBACK_FAILED, container stopped without blind downgrade!)
 cat <<'DOCKERFILE' | docker build -t 127.0.0.1:5000/tommy-api:post-mig-fail - >/dev/null
 FROM tommy-api:ci-qa
 ENTRYPOINT ["/app/.venv/bin/python", "-c", "import sqlite3,sys; c=sqlite3.connect('/data/tommy.db'); c.execute('UPDATE alembic_version SET version_num=?', ('9999_broken_mig',)); c.commit(); c.close(); sys.exit(1)"]
 DOCKERFILE
 docker push 127.0.0.1:5000/tommy-api:post-mig-fail >/dev/null
 POST_MIG_DIGEST="$(docker inspect --format='{{index .RepoDigests 0}}' 127.0.0.1:5000/tommy-api:post-mig-fail)"
-set +e
-bash scripts/deploy/update.sh \
+if bash scripts/deploy/update.sh \
   --expected-active "${GOOD_V1_DIGEST}" \
   --target-image "${POST_MIG_DIGEST}" \
   --project tommy-ci-qa \
@@ -461,25 +469,27 @@ bash scripts/deploy/update.sh \
   --base-url http://127.0.0.1:18110 \
   --image-var TOMMY_QA_IMAGE \
   --ready-timeout 6 \
-  --auto-rollback >/dev/null 2>&1
-PM_RC=$?
-set -e
-[[ "${PM_RC}" == "3" ]] || { echo "ERROR: Post-migration failure must exit 3 (got ${PM_RC})!" >&2; exit 1; }
-grep -q '"rollback_status": "BLOCKED_SCHEMA_MIGRATED"' "${QA_STATE_DIR}/active-release.json"
-echo "L2-09_POST_MIGRATION_FAILURE_GUARD=PASS (exit=${PM_RC})" >> l2-evidence/l2-09-update-rollback.txt
+  --auto-rollback >/dev/null 2>&1; then
+  echo "ERROR: Post-migration failure must exit non-zero!" >&2; exit 1
+fi
+grep -q '"deployment_status": "ROLLBACK_FAILED"' "${QA_STATE_DIR}/active-release.json"
+grep -q '"rollback_status": "FAILED"' "${QA_STATE_DIR}/active-release.json"
+echo "L2-09_POST_MIGRATION_FAILURE_GUARD=PASS (ROLLBACK_FAILED)" >> l2-evidence/l2-09-update-rollback.txt
 
-# Cleanly revert synthetic schema mutation on QA volume and bring GOOD_V1 back up for remaining L2-09/L2-11 steps
+# Cleanly revert synthetic schema mutation on QA volume and recover via rollback.sh --recover!
 docker run --rm -v tommy-ci-qa_tommy-qa-data:/source:rw "${HELPER_IMG}" python -c 'import sqlite3; c=sqlite3.connect("/source/tommy.db"); c.execute("UPDATE alembic_version SET version_num=\"0002_integration\""); c.commit(); c.close()'
 bash scripts/deploy/rollback.sh \
-  --known-good-image "${GOOD_V1_DIGEST}" \
+  --recover \
   --project tommy-ci-qa \
   --compose-file deploy/local/compose.yaml \
   --env-file deploy/local/qa.env \
+  --volume tommy-ci-qa_tommy-qa-data \
   --state-dir "${QA_STATE_DIR}" \
   --base-url http://127.0.0.1:18110 \
   --image-var TOMMY_QA_IMAGE >/dev/null
 CID="$(docker compose -p tommy-ci-qa --env-file deploy/local/qa.env -f deploy/local/compose.yaml ps -q tommy-api)"
 verify_qa_data_and_ledger "post-mig-recovery-v1"
+echo "L2-09_INTERRUPTED_RECOVERY_GUARD=PASS" >> l2-evidence/l2-09-update-rollback.txt
 
 # 5. Real concurrency lock contention test
 (
@@ -505,7 +515,7 @@ if bash scripts/deploy/update.sh --expected-active "${GOOD_V1_DIGEST}" --target-
 fi
 echo "L2-09_ACTIVE_STATE_DRIFT_GUARD=PASS" >> l2-evidence/l2-09-update-rollback.txt
 
-# 7. Interrupted PENDING_UPDATE guard (MUST reject without --recover-interrupted, succeed with --recover-interrupted!)
+# 7. Interrupted PENDING_UPDATE guard (MUST reject normal update when deployment_status == PENDING_UPDATE!)
 PEND_STATE_DIR="/tmp/tommy-ci-pend-state"
 rm -rf "${PEND_STATE_DIR}" && mkdir -p "${PEND_STATE_DIR}"
 python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); d["deployment_status"]="PENDING_UPDATE"; json.dump(d, open(sys.argv[2],"w"))' \
@@ -513,8 +523,7 @@ python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); d["deployment_statu
 if bash scripts/deploy/update.sh --expected-active "${GOOD_V1_DIGEST}" --target-image "${GOOD_V2_DIGEST}" --project tommy-ci-qa --compose-file deploy/local/compose.yaml --env-file deploy/local/qa.env --backup-dir "${QA_BAK_DIR}" --state-dir "${PEND_STATE_DIR}" --dry-run 2>/dev/null; then
   echo "ERROR: update.sh must block unrecovered PENDING_UPDATE!" >&2; exit 1
 fi
-bash scripts/deploy/update.sh --expected-active "${GOOD_V1_DIGEST}" --target-image "${GOOD_V2_DIGEST}" --project tommy-ci-qa --compose-file deploy/local/compose.yaml --env-file deploy/local/qa.env --backup-dir "${QA_BAK_DIR}" --state-dir "${PEND_STATE_DIR}" --recover-interrupted --dry-run >/dev/null
-echo "L2-09_INTERRUPTED_RECOVERY_GUARD=PASS" >> l2-evidence/l2-09-update-rollback.txt
+echo "L2-09_PENDING_UPDATE_BLOCK_GUARD=PASS" >> l2-evidence/l2-09-update-rollback.txt
 
 # 8. No valid known-good image rollback guard (empty state -> MUST fail-closed!)
 EMPTY_STATE_DIR="/tmp/tommy-ci-empty-state"
@@ -576,7 +585,7 @@ manifest = {
     "readiness_labels": [
         "STATIC_READY",
         "IMAGE_BUILT",
-        "DOCKER_READY",
+        "L2_CI_PASS",
         "PENDING_ANTY_INDEPENDENT_L2_REVIEW",
         "BLOCKED_BE_SSO",
         "BLOCKED_KNOWLEDGE",

@@ -42,6 +42,7 @@ ARG TOMMY_CREATED=unknown
 
 LABEL org.opencontainers.image.title="roadguard-tommy-api" \
       org.opencontainers.image.description="Hoang Hai RoadGuard Tommy AI Assistant Runtime" \
+      org.opencontainers.image.tommy.schema="0002_integration" \
       org.opencontainers.image.version="${TOMMY_VERSION}" \
       org.opencontainers.image.revision="${TOMMY_REVISION}" \
       org.opencontainers.image.created="${TOMMY_CREATED}"

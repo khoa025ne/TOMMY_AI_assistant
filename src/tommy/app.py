@@ -2,7 +2,7 @@ import asyncio
 import ipaddress
 import os
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager, suppress
+from contextlib import asynccontextmanager, nullcontext, suppress
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, NoReturn
@@ -17,6 +17,7 @@ from starlette.middleware.base import RequestResponseEndpoint
 from starlette.responses import Response
 
 from .config import DeployProfile, Settings
+from .storage_guard import server_storage_guard
 from .contracts import CONTRACT_VERSION
 from .contracts.common import (
     ActorContext,
@@ -96,24 +97,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        runtime = LocalRuntime(config)
-        async def maintain() -> None:
-            while True:
-                await asyncio.sleep(3600)
-                await prune_storage(runtime.engine)
+        guard = server_storage_guard(config.storage_dir) if config.deploy_profile == DeployProfile.SERVER else nullcontext()
+        with guard:
+            runtime = LocalRuntime(config)
+            async def maintain() -> None:
+                while True:
+                    await asyncio.sleep(3600)
+                    await prune_storage(runtime.engine)
 
-        try:
-            await runtime.initialize()
-            app.state.runtime = runtime
-            maintenance = asyncio.create_task(maintain())
             try:
-                yield
+                await runtime.initialize()
+                app.state.runtime = runtime
+                maintenance = asyncio.create_task(maintain())
+                try:
+                    yield
+                finally:
+                    maintenance.cancel()
+                    with suppress(asyncio.CancelledError):
+                        await maintenance
             finally:
-                maintenance.cancel()
-                with suppress(asyncio.CancelledError):
-                    await maintenance
-        finally:
-            runtime.engine.dispose()
+                runtime.engine.dispose()
 
     app = FastAPI(
         title="RoadGuard Tommy",
@@ -538,7 +541,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         """Capability-aware readiness probe (zero paid AI calls, zero secret leaks)."""
         storage_dir = runtime.settings.storage_dir
         storage_ok = storage_dir.is_dir() and os.access(storage_dir, os.W_OK)
-        restore_journal_pending = (storage_dir / "restore.journal.json").is_file()
+        restore_journal_pending = (storage_dir / ".tommy-restore-journal").exists() or (storage_dir / "restore.journal.json").is_file()
         usable_key, cred_source, _ = runtime.ai_executor.credential_status()
         kb_approved = False
         try:
