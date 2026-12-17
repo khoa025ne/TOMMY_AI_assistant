@@ -1,0 +1,40 @@
+{
+  "release_version": "1.2.0-rc.3",
+  "git_branch": "tommy/07-integration",
+  "git_commit_sha": "dc674dcefac973517dc0396e839b5c4a4d89f1c2",
+  "git_dirty": false,
+  "ci_run_id": "50129225645",
+  "ci_run_attempt": "1",
+  "build_timestamp_utc": "2026-12-17T18:45:21.264046+00:00",
+  "target_platform": "linux/amd64",
+  "base_image_digest": "python:3.12-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016",
+  "helper_image_digest": "python:3.12-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016",
+  "uv_builder_digest": "ghcr.io/astral-sh/uv:0.6.14@sha256:3362a526af7eca2fcd8604e6a07e873fb6e4286d8837cb753503558ce1213664",
+  "uv_lock_sha256": "c8d20625293efa2555045fa2bb2d4915e5c2e73410723c4335a1e7b2ea287e13",
+  "candidate_image_id": "sha256:e81ed7c9f514fd5b6c8e8eda1726d8fbf37f9ba529550410b7614291dceb502d",
+  "image_size_bytes": 90111408,
+  "archive_sha256": "0e90e3be163c5d6535d9016aca73d2793d030928f550604a1acd031b6af79433",
+  "registry_digest": null,
+  "registry_status": "NOT_PUBLISHED",
+  "measured_durations": {
+    "cold_build_sec": 15,
+    "cached_build_sec": 1,
+    "backup_ms": 428,
+    "restore_ms": 438,
+    "update_ms": 4649,
+    "explicit_rollback_ms": 4230,
+    "auto_rollback_ms": 13420
+  },
+  "model_id": "pandaka/deepseek-v4.1-flash-1017",
+  "ai_calls_incurred": 0,
+  "ai_cost_vnd_incurred": 0.0,
+  "readiness_labels": [
+    "STATIC_READY",
+    "IMAGE_BUILT",
+    "L2_CI_PASS",
+    "PENDING_ANTY_INDEPENDENT_L2_REVIEW",
+    "BLOCKED_BE_SSO",
+    "BLOCKED_KNOWLEDGE",
+    "VPC_NOT_DEPLOYED"
+  ]
+}
