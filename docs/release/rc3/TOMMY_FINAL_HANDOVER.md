@@ -6,13 +6,14 @@
 
 ## 2. Định danh Release Candidate & Bằng chứng
 - **Repository**: `https://github.com/khoa025ne/TOMMY_AI_assistant` (Branch: `tommy/07-integration`)
-- **Verified Commit SHA**: `9e0c6e903b1d06b62a668d46dd4cc9292449533b`
-- **GitHub Actions CI Run**: `50119796466` (`https://github.com/khoa025ne/TOMMY_AI_assistant/actions/runs/50119796466`)
-- **Candidate Image ID**: `sha256:144f3e7e2d3fdf61d9d868af774cc719788e604f1ecf4fb1dfd497e83b60e17e` (`90,108,831 bytes`, Debian 13.8 Trixie, `USER 10001:10001`)
-- **Archive SHA-256**: `41e40702a3c44578ccbf904497d7626724a7925cefbb36af81a1a72fc6942fd3` (`registry_digest: null`, `NOT_PUBLISHED`)
+- **Verified Commit SHA**: `26e28672634b5607e3ab445e46098f49811338f2`
+- **GitHub Actions CI Run**: `50121708343` (`https://github.com/khoa025ne/TOMMY_AI_assistant/actions/runs/50121708343`)
+- **Candidate Image ID**: `sha256:9b966242c5ccefe695c126e320804c974b0d915a8070820a3df9fdbd8a4b660a` (`90,109,263 bytes`, Debian 13.8 Trixie, `USER 10001:10001`)
+- **Archive SHA-256**: `b1ce65f77233f61997519e930c021a670e21e3d11d3291d6bce648c9436a8694` (`registry_digest: null`, `NOT_PUBLISHED`)
 - **CI Artifacts**:
-  - `tommy-l2-evidence` — ID `17146822218` · `33,800 bytes` · SHA-256 `d2bbc3cef274cf814fcb944e8800085f13980132c7538c00f5b63dc1ed1637c0`
-  - `tommy-api_ci-qa.cyclonedx.json` — ID `17146657280` · `23,226 bytes` · SHA-256 `e183ee6d35a2f29f1be0b2763354d5a777d93d1e688811beb79933a4d5a8fcea`
+  - `tommy-l2-evidence` — ID `17149280191` · `34,366 bytes` · SHA-256 `f3aec5d69d40d9c1db75fc2b9b9a4a3adbbba236d6f02dce986cee01a2e44791`
+  - `tommy-api_ci-qa.cyclonedx.json` — ID `17147102706` · `23,228 bytes` · SHA-256 `287754cf3b255084e077b2dc815ecbe01020d19d46b3caee9b9edbe954702289`
+- **Gate 1 & Gate 2 Automated Tests**: **`190/190` offline tests PASS** (`7.10s`) + **8/8 `L2-08` real-Docker backup/restore/123-VND-ledger/journal-recovery PASS** + **10/10 `L2-09` real-Docker update/rollback/post-migration-failure/drift/lock PASS** + **11/11 FE navigation PASS**.
 - **Security Gate**: **`0` CRITICAL CVEs tổng (kể cả unfixed)** trên cả runtime image và helper image; **`0` Python CVE**; **`0` secret leak**.
 - **AI Model & Chi phí**: `pandaka/deepseek-v4.1-flash-1017` · **`0 VNĐ`** chi phí phát sinh trong toàn bộ RC3 (`ai_calls_incurred = 0`).
 - **WIP Preservation**: Toàn bộ WIP ngoài phạm vi Docker/SSO được bảo toàn 100%; không force push, không merge `main`, không publish registry, không bypass TLS, không đụng production.
