@@ -31,9 +31,9 @@ on:
   workflow_dispatch:
     inputs:
       release_version:
-        description: 'SemVer release candidate tag (e.g. 1.2.0-rc.2)'
+        description: 'SemVer release candidate tag (e.g. 1.2.0-rc.3)'
         required: false
-        default: '1.2.0-rc.2'
+        default: '1.2.0-rc.3'
       push_registry:
         description: 'Push exact scanned image to private GHCR (main branch only, leader approval required)'
         required: false
@@ -47,7 +47,7 @@ jobs:
   verify-build-scan:
     runs-on: ubuntu-latest
     env:
-      RELEASE_VERSION: ${{ inputs.release_version || '1.2.0-rc.2' }}
+      RELEASE_VERSION: ${{ inputs.release_version || '1.2.0-rc.3' }}
       COMPOSE_ANSI: never
     steps:
       - name: Validate workflow input (SemVer strict allowlist, zero shell injection)
@@ -132,13 +132,13 @@ jobs:
           format: cyclonedx-json
           output-file: l2-evidence/tommy-sbom.cdx.json
 
-      - name: L2-03 Trivy CRITICAL Vulnerability Gate (verified SHA, fail-closed)
+      - name: L2-03 Trivy CRITICAL Vulnerability Gate (verified SHA, fail-closed, 0 CRITICAL including unfixed)
         uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
         with:
           image-ref: tommy-api:ci-qa
           format: table
           exit-code: '1'
-          ignore-unfixed: true
+          ignore-unfixed: false
           vuln-type: 'os,library'
           severity: 'CRITICAL'
           scanners: 'vuln'
@@ -166,10 +166,10 @@ jobs:
       - name: L2-03 Trivy CRITICAL Gate on Backup/Restore Helper Image
         uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
         with:
-          image-ref: python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+          image-ref: python:3.12-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
           format: table
           exit-code: '1'
-          ignore-unfixed: true
+          ignore-unfixed: false
           vuln-type: 'os,library'
           severity: 'CRITICAL'
           scanners: 'vuln'

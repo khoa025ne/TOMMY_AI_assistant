@@ -14,7 +14,7 @@ PROJECT="tommy"
 VOLUME="tommy_tommy-data"
 OUT_DIR=""
 STATE_DIR="./state"
-HELPER_IMAGE="python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64"
+HELPER_IMAGE="python:3.12-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -113,7 +113,7 @@ for db in sorted(src.glob("*.db")):
             r[0]
             for r in dcon.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
         }
-        if "alembic_version" in tables:
+        if db.name == "tommy.db" and "alembic_version" in tables:
             row = dcon.execute("SELECT version_num FROM alembic_version LIMIT 1").fetchone()
             if row:
                 manifest["alembic_version"] = str(row[0])

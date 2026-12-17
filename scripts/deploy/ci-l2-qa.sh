@@ -151,7 +151,7 @@ PY
 docker stats --no-stream --format 'POST_LOAD Container={{.Name}} CPU={{.CPUPerc}} Mem={{.MemUsage}} PIDs={{.PIDs}}' "${CID}" | tee -a l2-evidence/l2-10-stats.txt
 
 echo "=== L2-07: Real Data Persistence Oracle Across Restart & Force-Recreate ==="
-HELPER_IMG="python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64"
+HELPER_IMG="python:3.12-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016"
 docker compose -p tommy-ci-qa --env-file deploy/local/qa.env -f deploy/local/compose.yaml stop tommy-api >/dev/null
 docker run --rm -i -v tommy-ci-qa_tommy-qa-data:/data:rw "${HELPER_IMG}" python - <<'PY'
 import os, sqlite3
@@ -399,6 +399,36 @@ fi
 wait "${LOCK_PID}" || true
 echo "L2-09_FLOCK_CONTENTION=PASS" >> l2-evidence/l2-09-update-rollback.txt
 
+# 6. Active-state drift guard (active-release.json current_image_id != actual container ImageID -> MUST reject!)
+DRIFT_STATE_DIR="/tmp/tommy-ci-drift-state"
+rm -rf "${DRIFT_STATE_DIR}" && mkdir -p "${DRIFT_STATE_DIR}"
+python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); d["current_image_id"]="sha256:0000000000000000000000000000000000000000000000000000000000000000"; json.dump(d, open(sys.argv[2],"w"))' \
+  "${QA_STATE_DIR}/active-release.json" "${DRIFT_STATE_DIR}/active-release.json"
+if bash scripts/deploy/update.sh --expected-active "${GOOD_V1_DIGEST}" --target-image "${GOOD_V2_DIGEST}" --project tommy-ci-qa --compose-file deploy/local/compose.yaml --env-file deploy/local/qa.env --backup-dir "${QA_BAK_DIR}" --state-dir "${DRIFT_STATE_DIR}" --dry-run 2>/dev/null; then
+  echo "ERROR: update.sh must reject active-release.json drift!" >&2; exit 1
+fi
+echo "L2-09_ACTIVE_STATE_DRIFT_GUARD=PASS" >> l2-evidence/l2-09-update-rollback.txt
+
+# 7. Interrupted PENDING_UPDATE guard (MUST reject without --recover-interrupted, succeed with --recover-interrupted!)
+PEND_STATE_DIR="/tmp/tommy-ci-pend-state"
+rm -rf "${PEND_STATE_DIR}" && mkdir -p "${PEND_STATE_DIR}"
+python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); d["deployment_status"]="PENDING_UPDATE"; json.dump(d, open(sys.argv[2],"w"))' \
+  "${QA_STATE_DIR}/active-release.json" "${PEND_STATE_DIR}/active-release.json"
+if bash scripts/deploy/update.sh --expected-active "${GOOD_V1_DIGEST}" --target-image "${GOOD_V2_DIGEST}" --project tommy-ci-qa --compose-file deploy/local/compose.yaml --env-file deploy/local/qa.env --backup-dir "${QA_BAK_DIR}" --state-dir "${PEND_STATE_DIR}" --dry-run 2>/dev/null; then
+  echo "ERROR: update.sh must block unrecovered PENDING_UPDATE!" >&2; exit 1
+fi
+bash scripts/deploy/update.sh --expected-active "${GOOD_V1_DIGEST}" --target-image "${GOOD_V2_DIGEST}" --project tommy-ci-qa --compose-file deploy/local/compose.yaml --env-file deploy/local/qa.env --backup-dir "${QA_BAK_DIR}" --state-dir "${PEND_STATE_DIR}" --recover-interrupted --dry-run >/dev/null
+echo "L2-09_INTERRUPTED_RECOVERY_GUARD=PASS" >> l2-evidence/l2-09-update-rollback.txt
+
+# 8. No valid known-good image rollback guard (empty state -> MUST fail-closed!)
+EMPTY_STATE_DIR="/tmp/tommy-ci-empty-state"
+rm -rf "${EMPTY_STATE_DIR}" && mkdir -p "${EMPTY_STATE_DIR}"
+if bash scripts/deploy/rollback.sh --project tommy-ci-qa --compose-file deploy/local/compose.yaml --env-file deploy/local/qa.env --state-dir "${EMPTY_STATE_DIR}" --dry-run 2>/dev/null; then
+  echo "ERROR: rollback.sh must fail-closed when no known-good image exists!" >&2; exit 1
+fi
+echo "L2-09_NO_KNOWN_GOOD_GUARD=PASS" >> l2-evidence/l2-09-update-rollback.txt
+rm -rf "${DRIFT_STATE_DIR}" "${PEND_STATE_DIR}" "${EMPTY_STATE_DIR}"
+
 echo "=== L2-11: Save/Load Archive Identity Verification (Chain-of-Custody) ==="
 docker save tommy-api:ci-qa | gzip > tommy-api-ci-qa.tar.gz
 sha256sum tommy-api-ci-qa.tar.gz | tee l2-evidence/l2-11-archive-sha256.txt
@@ -418,7 +448,7 @@ lock_sha = hashlib.sha256(pathlib.Path("uv.lock").read_bytes()).hexdigest()
 full_sha = os.environ.get("GITHUB_SHA", "")
 short_sha = full_sha[:7] if full_sha else "local"
 manifest = {
-    "release_version": os.environ.get("RELEASE_VERSION", "1.2.0-rc.2"),
+    "release_version": os.environ.get("RELEASE_VERSION", "1.2.0-rc.3"),
     "git_branch": os.environ.get("GITHUB_REF_NAME", "tommy/07-integration"),
     "git_commit_sha": full_sha,
     "git_dirty": False,
@@ -426,8 +456,8 @@ manifest = {
     "ci_run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT", "1"),
     "build_timestamp_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
     "target_platform": "linux/amd64",
-    "base_image_digest": "python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64",
-    "helper_image_digest": "python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64",
+    "base_image_digest": "python:3.12-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016",
+    "helper_image_digest": "python:3.12-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016",
     "uv_builder_digest": "ghcr.io/astral-sh/uv:0.6.14@sha256:3362a526af7eca2fcd8604e6a07e873fb6e4286d8837cb753503558ce1213664",
     "uv_lock_sha256": lock_sha,
     "candidate_image_id": build_kv.get("IMAGE_ID"),

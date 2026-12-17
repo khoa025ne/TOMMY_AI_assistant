@@ -316,19 +316,30 @@ def _make_sqlite_db(path: Path, tag: str, *, include_alembic: bool = False) -> s
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def _make_budget_db(path: Path, spend_rows: list[str]) -> str:
+    path.unlink(missing_ok=True)
+    con = sqlite3.connect(path)
+    con.execute("CREATE TABLE xah_live_spend (id INTEGER PRIMARY KEY AUTOINCREMENT, vnd TEXT NOT NULL)")
+    for vnd in spend_rows:
+        con.execute("INSERT INTO xah_live_spend (vnd) VALUES (?)", (vnd,))
+    con.commit()
+    con.close()
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
 def _run_real_restore_python(
     backup_dir: Path,
     target_dir: Path,
     *,
     allow_overwrite: bool = True,
     expected_alembic: str = "",
+    extra_env: dict[str, str] | None = None,
 ) -> tuple[int, str, str]:
     """Execute the exact embedded Python code from scripts/deploy/restore.sh in a subprocess."""
     import os
     import subprocess
 
     code = _extract_heredoc_python("restore.sh")
-    # Redirect container mountpoints /backup and /target to temp dirs and no-op chown on non-root test hosts
     patched = (
         code.replace('pathlib.Path("/backup")', f"pathlib.Path({str(backup_dir)!r})")
         .replace('pathlib.Path("/target")', f"pathlib.Path({str(target_dir)!r})")
@@ -337,12 +348,14 @@ def _run_real_restore_python(
     env = dict(os.environ)
     env["ALLOW_OVERWRITE"] = "1" if allow_overwrite else "0"
     env["EXPECTED_ALEMBIC"] = expected_alembic
+    if extra_env:
+        env.update(extra_env)
     proc = subprocess.run([sys.executable, "-c", patched], env=env, capture_output=True, text=True, check=False)
     return proc.returncode, proc.stdout, proc.stderr
 
 
 def test_restore_regression_case_a_partial_overwrite_blocked(tmp_path: Path) -> None:
-    """ChatGPT Repro Case A: tommy.db valid, z.db bad checksum -> BOTH target DBs MUST remain unchanged."""
+    """ChatGPT Repro Case A: tommy.db valid, xah-live-budget.db bad checksum -> BOTH target DBs MUST remain unchanged."""
     import json
 
     bdir = tmp_path / "backup"
@@ -350,17 +363,14 @@ def test_restore_regression_case_a_partial_overwrite_blocked(tmp_path: Path) -> 
     bdir.mkdir()
     tdir.mkdir()
 
-    # Original target files
     orig_a_sha = _make_sqlite_db(tdir / "tommy.db", "ORIGINAL_A", include_alembic=True)
-    orig_z_sha = _make_sqlite_db(tdir / "z.db", "ORIGINAL_Z")
+    orig_b_sha = _make_budget_db(tdir / "xah-live-budget.db", ["13"])
 
-    # Backup files (tommy.db valid, z.db tampered after manifest hash computed)
     new_a_sha = _make_sqlite_db(bdir / "tommy.db", "NEW_A", include_alembic=True)
-    new_z_sha = _make_sqlite_db(bdir / "z.db", "NEW_Z")
-    # Tamper z.db bytes in-place (same length to exercise SHA-256 check)
-    z_bytes = bytearray((bdir / "z.db").read_bytes())
+    new_b_sha = _make_budget_db(bdir / "xah-live-budget.db", ["13"])
+    z_bytes = bytearray((bdir / "xah-live-budget.db").read_bytes())
     z_bytes[-1] ^= 0xFF
-    (bdir / "z.db").write_bytes(bytes(z_bytes))
+    (bdir / "xah-live-budget.db").write_bytes(bytes(z_bytes))
 
     manifest = {
         "format_version": 2,
@@ -368,7 +378,7 @@ def test_restore_regression_case_a_partial_overwrite_blocked(tmp_path: Path) -> 
         "complete": True,
         "databases": [
             {"file": "tommy.db", "bytes": (bdir / "tommy.db").stat().st_size, "sha256": new_a_sha, "integrity": "ok"},
-            {"file": "z.db", "bytes": (bdir / "z.db").stat().st_size, "sha256": new_z_sha, "integrity": "ok"},
+            {"file": "xah-live-budget.db", "bytes": (bdir / "xah-live-budget.db").stat().st_size, "sha256": new_b_sha, "integrity": "ok"},
         ],
         "extra_files": [],
     }
@@ -377,9 +387,8 @@ def test_restore_regression_case_a_partial_overwrite_blocked(tmp_path: Path) -> 
     rc, _, err = _run_real_restore_python(bdir, tdir, allow_overwrite=True)
     assert rc != 0, "restore.sh MUST fail when last DB checksum mismatches"
     assert "CHECKSUM MISMATCH" in err
-    # CRITICAL INVARIANCE: BOTH target DBs MUST retain exact original SHA-256!
     assert hashlib.sha256((tdir / "tommy.db").read_bytes()).hexdigest() == orig_a_sha
-    assert hashlib.sha256((tdir / "z.db").read_bytes()).hexdigest() == orig_z_sha
+    assert hashlib.sha256((tdir / "xah-live-budget.db").read_bytes()).hexdigest() == orig_b_sha
 
 
 def test_restore_regression_case_b_unsupported_format_version_999_rejected(tmp_path: Path) -> None:
@@ -393,12 +402,14 @@ def test_restore_regression_case_b_unsupported_format_version_999_rejected(tmp_p
 
     orig_sha = _make_sqlite_db(tdir / "tommy.db", "ORIGINAL", include_alembic=True)
     new_sha = _make_sqlite_db(bdir / "tommy.db", "NEW", include_alembic=True)
+    bud_sha = _make_budget_db(bdir / "xah-live-budget.db", [])
     manifest = {
         "format_version": 999,
         "alembic_version": "0002_integration",
         "complete": True,
         "databases": [
             {"file": "tommy.db", "bytes": (bdir / "tommy.db").stat().st_size, "sha256": new_sha, "integrity": "ok"},
+            {"file": "xah-live-budget.db", "bytes": (bdir / "xah-live-budget.db").stat().st_size, "sha256": bud_sha, "integrity": "ok"},
         ],
         "extra_files": [],
     }
@@ -421,14 +432,15 @@ def test_restore_regression_duplicate_cross_section_and_schema_mismatch(tmp_path
 
     orig_sha = _make_sqlite_db(tdir / "tommy.db", "ORIG", include_alembic=True)
     new_sha = _make_sqlite_db(bdir / "tommy.db", "NEW", include_alembic=True)
+    bud_sha = _make_budget_db(bdir / "xah-live-budget.db", [])
 
-    # 1. Cross-section duplicate filename
     dup_manifest = {
         "format_version": 2,
         "alembic_version": "0002_integration",
         "complete": True,
         "databases": [
             {"file": "tommy.db", "bytes": (bdir / "tommy.db").stat().st_size, "sha256": new_sha, "integrity": "ok"},
+            {"file": "xah-live-budget.db", "bytes": (bdir / "xah-live-budget.db").stat().st_size, "sha256": bud_sha, "integrity": "ok"},
         ],
         "extra_files": [
             {"file": "tommy.db", "bytes": (bdir / "tommy.db").stat().st_size, "sha256": new_sha},
@@ -439,13 +451,13 @@ def test_restore_regression_duplicate_cross_section_and_schema_mismatch(tmp_path
     assert rc1 != 0 and "duplicate filename" in err1
     assert hashlib.sha256((tdir / "tommy.db").read_bytes()).hexdigest() == orig_sha
 
-    # 2. Schema mismatch against EXPECTED_ALEMBIC
     valid_manifest = {
         "format_version": 2,
         "alembic_version": "0002_integration",
         "complete": True,
         "databases": [
             {"file": "tommy.db", "bytes": (bdir / "tommy.db").stat().st_size, "sha256": new_sha, "integrity": "ok"},
+            {"file": "xah-live-budget.db", "bytes": (bdir / "xah-live-budget.db").stat().st_size, "sha256": bud_sha, "integrity": "ok"},
         ],
         "extra_files": [],
     }
@@ -453,6 +465,189 @@ def test_restore_regression_duplicate_cross_section_and_schema_mismatch(tmp_path
     rc2, _, err2 = _run_real_restore_python(bdir, tdir, allow_overwrite=True, expected_alembic="9999_future")
     assert rc2 != 0 and "schema incompatibility" in err2
     assert hashlib.sha256((tdir / "tommy.db").read_bytes()).hexdigest() == orig_sha
+
+
+def test_restore_rc3_p0_missing_complete_missing_required_enospc_midcommit_and_ledger_guard(tmp_path: Path) -> None:
+    """RC3 P0 suite: missing complete, missing required DB, ENOSPC, mid-commit I/O rollback, interrupted recovery, and AI budget ledger non-regression."""
+    import json
+
+    bdir = tmp_path / "backup"
+    tdir = tmp_path / "target"
+    bdir.mkdir()
+    tdir.mkdir()
+
+    orig_t_sha = _make_sqlite_db(tdir / "tommy.db", "ORIG_T", include_alembic=True)
+    orig_b_sha = _make_budget_db(tdir / "xah-live-budget.db", ["13", "13"])  # 26 VND
+
+    new_t_sha = _make_sqlite_db(bdir / "tommy.db", "NEW_T", include_alembic=True)
+    older_b_sha = _make_budget_db(bdir / "xah-live-budget.db", [])  # 0 VND (older snapshot!)
+
+    # 1. Manifest missing 'complete' -> MUST reject
+    m_nocomplete = {
+        "format_version": 2,
+        "alembic_version": "0002_integration",
+        "databases": [
+            {"file": "tommy.db", "bytes": (bdir / "tommy.db").stat().st_size, "sha256": new_t_sha, "integrity": "ok"},
+            {"file": "xah-live-budget.db", "bytes": (bdir / "xah-live-budget.db").stat().st_size, "sha256": older_b_sha, "integrity": "ok"},
+        ],
+        "extra_files": [],
+    }
+    (bdir / "manifest.json").write_text(json.dumps(m_nocomplete), encoding="utf-8")
+    rc, _, err = _run_real_restore_python(bdir, tdir, allow_overwrite=True)
+    assert rc != 0 and "missing required field 'complete'" in err
+
+    # 2. Missing required DB (xah-live-budget.db omitted) -> MUST reject
+    m_missing_req = {
+        "format_version": 2,
+        "alembic_version": "0002_integration",
+        "complete": True,
+        "databases": [
+            {"file": "tommy.db", "bytes": (bdir / "tommy.db").stat().st_size, "sha256": new_t_sha, "integrity": "ok"},
+        ],
+        "extra_files": [],
+    }
+    (bdir / "manifest.json").write_text(json.dumps(m_missing_req), encoding="utf-8")
+    rc, _, err = _run_real_restore_python(bdir, tdir, allow_overwrite=True)
+    assert rc != 0 and "xah-live-budget.db" in err
+
+    # 3. AI Budget Ledger Regression (backup 0 VND < current 26 VND) -> MUST fail-closed!
+    m_older_ledger = {
+        "format_version": 2,
+        "alembic_version": "0002_integration",
+        "complete": True,
+        "databases": [
+            {"file": "tommy.db", "bytes": (bdir / "tommy.db").stat().st_size, "sha256": new_t_sha, "integrity": "ok"},
+            {"file": "xah-live-budget.db", "bytes": (bdir / "xah-live-budget.db").stat().st_size, "sha256": older_b_sha, "integrity": "ok"},
+        ],
+        "extra_files": [],
+    }
+    (bdir / "manifest.json").write_text(json.dumps(m_older_ledger), encoding="utf-8")
+    rc, _, err = _run_real_restore_python(bdir, tdir, allow_overwrite=True)
+    assert rc != 0 and "AI BUDGET LEDGER REGRESSION BLOCKED" in err
+    assert hashlib.sha256((tdir / "tommy.db").read_bytes()).hexdigest() == orig_t_sha
+    assert hashlib.sha256((tdir / "xah-live-budget.db").read_bytes()).hexdigest() == orig_b_sha
+
+    # Update backup budget to >= 26 VND so ledger check passes for ENOSPC and mid-commit tests
+    same_b_sha = _make_budget_db(bdir / "xah-live-budget.db", ["13", "13"])
+    m_valid = {
+        "format_version": 2,
+        "alembic_version": "0002_integration",
+        "complete": True,
+        "databases": [
+            {"file": "tommy.db", "bytes": (bdir / "tommy.db").stat().st_size, "sha256": new_t_sha, "integrity": "ok"},
+            {"file": "xah-live-budget.db", "bytes": (bdir / "xah-live-budget.db").stat().st_size, "sha256": same_b_sha, "integrity": "ok"},
+        ],
+        "extra_files": [],
+    }
+    (bdir / "manifest.json").write_text(json.dumps(m_valid), encoding="utf-8")
+
+    # 4. ENOSPC (insufficient disk space) -> MUST fail before mutating target
+    rc, _, err = _run_real_restore_python(
+        bdir, tdir, allow_overwrite=True, extra_env={"TOMMY_TEST_MIN_FREE_BYTES": "999999999999999999"}
+    )
+    assert rc != 0 and "insufficient disk space" in err
+    assert hashlib.sha256((tdir / "tommy.db").read_bytes()).hexdigest() == orig_t_sha
+
+    # 5. Mid-commit I/O failure on 2nd database (index 1) -> MUST roll back 1st DB atomically!
+    rc, _, err = _run_real_restore_python(
+        bdir, tdir, allow_overwrite=True, extra_env={"TOMMY_TEST_FAIL_ON_COMMIT_INDEX": "1"}
+    )
+    assert rc != 0 and "Simulated mid-commit I/O failure" in err
+    assert hashlib.sha256((tdir / "tommy.db").read_bytes()).hexdigest() == orig_t_sha
+    assert hashlib.sha256((tdir / "xah-live-budget.db").read_bytes()).hexdigest() == orig_b_sha
+    assert not (tdir / "restore.journal.json").exists()
+
+    # 6. Interrupted restore recovery (simulate SIGKILL mid-commit leaving restore.journal.json + .restore_prev_crash)
+    prev_dir = tdir / ".restore_prev_crash"
+    prev_dir.mkdir()
+    (prev_dir / "tommy.db").write_bytes((tdir / "tommy.db").read_bytes())
+    (tdir / "tommy.db").write_bytes((bdir / "tommy.db").read_bytes())  # partially overwritten
+    (tdir / "restore.journal.json").write_text(
+        json.dumps({"txid": "crash", "state": "COMMITTING", "prev_dir": ".restore_prev_crash", "stage_dir": "", "added_files": []}),
+        encoding="utf-8",
+    )
+    # Normal restore MUST refuse while journal exists
+    rc_blk, _, err_blk = _run_real_restore_python(bdir, tdir, allow_overwrite=True)
+    assert rc_blk != 0 and "Unrecovered restore.journal.json" in err_blk
+    # --recover MUST restore original tommy.db and clear journal!
+    rc_rec, out_rec, _ = _run_real_restore_python(bdir, tdir, extra_env={"RECOVER_ONLY": "1"})
+    assert rc_rec == 0 and "RECOVERY_OK" in out_rec
+    assert hashlib.sha256((tdir / "tommy.db").read_bytes()).hexdigest() == orig_t_sha
+    assert not (tdir / "restore.journal.json").exists()
+
+
+def test_readyz_blocks_on_pending_restore_journal_and_internal_sso_adapter(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Verify /readyz fails closed (503) on pending restore.journal.json and /v1/internal/sso/sessions lifecycle."""
+    settings = Settings(
+        deploy_profile=DeployProfile.SERVER,
+        profile=IntegrationProfile.BE_QA,
+        demo_enabled=False,
+        allow_standalone_login=False,
+        storage_dir=tmp_path,
+        trusted_hosts=("127.0.0.1", "tommy-api"),
+        allowed_origins=("https://roadguard.example.com",),
+        trusted_proxies=("127.0.0.1", "testclient"),
+    )
+    app = create_app(settings)
+    with TestClient(app, base_url="http://127.0.0.1:18010") as client:
+        # Pending restore journal -> /readyz MUST return 503 BLOCKED
+        journal = tmp_path / "restore.journal.json"
+        journal.write_text('{"state":"COMMITTING"}', encoding="utf-8")
+        r_blk = client.get("/readyz")
+        assert r_blk.status_code == 503
+        assert r_blk.json()["status"] == "BLOCKED"
+        assert r_blk.json()["capabilities"]["restore_journal_pending"] is True
+        journal.unlink()
+
+        # Internal SSO unconfigured -> 503 fail-closed
+        monkeypatch.delenv("TOMMY_INTERNAL_SSO_SECRET", raising=False)
+        monkeypatch.delenv("TOMMY_INTERNAL_SSO_SECRET_FILE", raising=False)
+        r_unconf = client.post("/v1/internal/sso/sessions", json={})
+        assert r_unconf.status_code == 503
+
+        # Configure secret via file -> wrong secret 401, must_change_password 403, invalid role 403, valid PM 200 + revoke
+        sec_file = tmp_path / "internal_sso_secret"
+        sec_file.write_text("synthetic-internal-sso-secret-rc3\n", encoding="utf-8")
+        monkeypatch.setenv("TOMMY_INTERNAL_SSO_SECRET_FILE", str(sec_file))
+
+        assert client.post("/v1/internal/sso/sessions", json={}, headers={"X-Tommy-Internal-Secret": "wrong"}).status_code == 401
+        hdr = {"X-Tommy-Internal-Secret": "synthetic-internal-sso-secret-rc3"}
+        assert client.post(
+            "/v1/internal/sso/sessions",
+            headers=hdr,
+            json={"actor_id": "u1", "display_name": "PM", "role": "PM", "must_change_password": True, "projects": []},
+        ).status_code == 403
+        assert client.post(
+            "/v1/internal/sso/sessions",
+            headers=hdr,
+            json={"actor_id": "u1", "display_name": "Admin", "role": "SUPERADMIN", "projects": []},
+        ).status_code == 403
+
+        pid = "11111111-1111-4111-8111-111111111111"
+        r_ok = client.post(
+            "/v1/internal/sso/sessions",
+            headers=hdr,
+            json={
+                "actor_id": "pm-rc3",
+                "display_name": "PM RC3",
+                "role": "PROJECT_MANAGER",
+                "projects": [{"projectId": pid, "name": "Synthetic Project"}],
+            },
+        )
+        assert r_ok.status_code == 200
+        tok = r_ok.json()["session_token"]
+        assert tok.startswith("rg_")
+        assert r_ok.json()["role"] == "PM"
+
+        # Token works on /v1/live/projects
+        r_proj = client.get("/v1/live/projects", headers={"Authorization": f"Bearer {tok}"})
+        assert r_proj.status_code == 200
+        assert r_proj.json()["projects"][0]["projectId"] == pid
+
+        # Revoke immediately invalidates session
+        r_rev = client.post("/v1/internal/sso/sessions/revoke", headers=hdr, json={"session_token": tok})
+        assert r_rev.status_code == 200 and r_rev.json()["status"] == "revoked"
+        assert client.get("/v1/live/projects", headers={"Authorization": f"Bearer {tok}"}).status_code == 401
 
 
 def test_backup_online_api_concurrent_wal_writer_consistency(tmp_path: Path) -> None:

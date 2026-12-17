@@ -2,7 +2,7 @@
 # Identical /app/.venv absolute path in builder & runtime so console_scripts shebangs work cleanly.
 # Non-root (UID/GID 10001), read-only rootfs compatible, frozen uv.lock, zero demo/DB/secrets.
 
-ARG PYTHON_IMAGE=python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
+ARG PYTHON_IMAGE=python:3.12-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 ARG UV_IMAGE=ghcr.io/astral-sh/uv:0.6.14@sha256:3362a526af7eca2fcd8604e6a07e873fb6e4286d8837cb753503558ce1213664
 
 FROM ${UV_IMAGE} AS uv-bin
@@ -36,7 +36,7 @@ RUN uv sync --frozen --no-dev --no-editable
 
 FROM ${PYTHON_IMAGE} AS runtime
 
-ARG TOMMY_VERSION=1.2.0-rc.1
+ARG TOMMY_VERSION=1.2.0-rc.3
 ARG TOMMY_REVISION=unknown
 ARG TOMMY_CREATED=unknown
 
