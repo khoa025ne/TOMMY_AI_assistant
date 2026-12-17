@@ -156,8 +156,8 @@ docker compose -p tommy-ci-qa --env-file deploy/local/qa.env -f deploy/local/com
 docker run --rm -i -v tommy-ci-qa_tommy-qa-data:/data:rw "${HELPER_IMG}" python - <<'PY'
 import os, sqlite3
 con = sqlite3.connect("/data/live-history.db")
-con.execute("INSERT INTO live_conversations (conversation_id, actor_id, project_id, title, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
-            ("qa-persist-conv-rc2", "qa-actor", "qa-proj", "QA Persistence Probe RC2", "2026-12-17T00:00:00Z", "2026-12-17T00:00:00Z"))
+con.execute("INSERT INTO live_conversations (conversation_id, actor_id, project_id, mode, title, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            ("qa-persist-conv-rc2", "qa-actor", "qa-proj", "ASSISTANT", "QA Persistence Probe RC2", "2026-12-17T00:00:00Z", "2026-12-17T00:00:00Z"))
 con.commit()
 con.close()
 os.chown("/data/live-history.db", 10001, 10001)
