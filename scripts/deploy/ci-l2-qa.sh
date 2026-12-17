@@ -5,6 +5,7 @@ set -euo pipefail
 # Runs against exact built candidate image `tommy-api:ci-qa` in an isolated Compose project `tommy-ci-qa`.
 
 mkdir -p l2-evidence
+trap 'echo "=== CI-L2-QA FAILED AT LINE $LINENO ==="; docker compose -p tommy-ci-qa -f deploy/local/compose.yaml logs --tail 80 || true' ERR
 cp deploy/local/qa.env.example deploy/local/qa.env
 sed -i 's|TOMMY_QA_IMAGE=.*|TOMMY_QA_IMAGE=tommy-api:ci-qa|' deploy/local/qa.env
 
@@ -46,6 +47,7 @@ bash scripts/deploy/smoke-test.sh --base-url http://127.0.0.1:18110 | tee l2-evi
 
 echo "=== L2-06: Synthetic Secret File Mount Check (UID 10001, Zero Leak in Logs/Readyz) ==="
 TMP_SEC="$(mktemp -d)"
+chmod 755 "${TMP_SEC}"
 printf '%s' 'sk-synthetic-ci-l2-test-secret-0123456789' > "${TMP_SEC}/xah_api_key"
 chmod 444 "${TMP_SEC}/xah_api_key"
 docker run --rm --read-only --tmpfs /tmp -i \
