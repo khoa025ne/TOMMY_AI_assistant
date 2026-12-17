@@ -639,15 +639,24 @@ def test_readyz_blocks_on_pending_restore_journal_and_internal_sso_adapter(tmp_p
         assert tok.startswith("rg_")
         assert r_ok.json()["role"] == "PM"
 
-        # Token works on /v1/live/projects
-        r_proj = client.get("/v1/live/projects", headers={"Authorization": f"Bearer {tok}"})
-        assert r_proj.status_code == 200
-        assert r_proj.json()["projects"][0]["projectId"] == pid
+        # Token works on /v1/live/project for authorized project and blocks unauthorized project (RBAC isolation)
+        r_sel = client.post("/v1/live/project", headers={"Authorization": f"Bearer {tok}"}, json={"project_id": pid})
+        assert r_sel.status_code == 200
+        assert r_sel.json()["selected_project_id"] == pid
+        r_forb = client.post(
+            "/v1/live/project",
+            headers={"Authorization": f"Bearer {tok}"},
+            json={"project_id": "22222222-2222-4222-8222-222222222222"},
+        )
+        assert r_forb.status_code == 403
 
         # Revoke immediately invalidates session
         r_rev = client.post("/v1/internal/sso/sessions/revoke", headers=hdr, json={"session_token": tok})
         assert r_rev.status_code == 200 and r_rev.json()["status"] == "revoked"
-        assert client.get("/v1/live/projects", headers={"Authorization": f"Bearer {tok}"}).status_code == 401
+        assert (
+            client.post("/v1/live/project", headers={"Authorization": f"Bearer {tok}"}, json={"project_id": pid}).status_code
+            == 401
+        )
 
 
 def test_backup_online_api_concurrent_wal_writer_consistency(tmp_path: Path) -> None:
