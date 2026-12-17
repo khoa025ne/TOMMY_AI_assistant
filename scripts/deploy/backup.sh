@@ -68,9 +68,20 @@ manifest = {
     "extra_files": [],
 }
 
+work_dir = pathlib.Path("/tmp/tommy-bak-work")
+work_dir.mkdir(parents=True, exist_ok=True)
+
 for db in sorted(src.glob("*.db")):
+    # Copy DB + WAL/SHM sidecars into writable /tmp so SQLite can replay WAL cleanly without writing to /source:ro
+    wdb = work_dir / db.name
+    shutil.copy2(db, wdb)
+    for sidecar in ("-wal", "-shm"):
+        sc = src / f"{db.name}{sidecar}"
+        if sc.is_file():
+            shutil.copy2(sc, work_dir / sc.name)
+
     out = dst / db.name
-    scon = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+    scon = sqlite3.connect(str(wdb))
     dcon = sqlite3.connect(str(out))
     try:
         with dcon:
