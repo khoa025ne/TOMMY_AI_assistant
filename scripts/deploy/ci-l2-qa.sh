@@ -252,6 +252,39 @@ fi
 SENTINEL_FINAL="$(docker run --rm -v tommy-ci-qa-neg-target:/target:ro "${HELPER_IMG}" python -c 'import hashlib,pathlib; print(hashlib.sha256(pathlib.Path("/target/tommy.db").read_bytes()).hexdigest())')"
 [[ "${SENTINEL_BEFORE}" == "${SENTINEL_FINAL}" ]] || { echo "ERROR: sentinel mutated across negative restores!" >&2; exit 1; }
 echo "L2-08_NEG5_WRONG_SCHEMA_AND_INVARIANCE=PASS BACKUP_MS=${BACKUP_MS} RESTORE_MS=${RESTORE_MS}" >> l2-evidence/l2-08-backup.txt
+
+# Negative 6 (Real Docker 123 VND Ledger Non-Regression): insert synthetic 123 VND into isolated neg-target -> restore of 0 VND snapshot MUST fail-closed & preserve 123 VND!
+docker run --rm -v tommy-ci-qa-neg-target:/target:rw "${HELPER_IMG}" python -c '
+import sqlite3
+c = sqlite3.connect("/target/xah-live-budget.db")
+c.execute("CREATE TABLE IF NOT EXISTS xah_live_spend (id INTEGER PRIMARY KEY AUTOINCREMENT, vnd TEXT NOT NULL)")
+c.execute("INSERT INTO xah_live_spend (vnd) VALUES (?)", ("123",))
+c.commit(); c.close()
+'
+if bash scripts/deploy/restore.sh --backup-dir "${LATEST_BACKUP}" --target-volume tommy-ci-qa-neg-target --allow-overwrite --state-dir "${QA_STATE_DIR}" 2>/dev/null; then
+  echo "ERROR: restore.sh must block 123 VND -> 0 VND ledger regression!" >&2; exit 1
+fi
+LEDGER_AFTER_BLOCK="$(docker run --rm -v tommy-ci-qa-neg-target:/target:ro "${HELPER_IMG}" python -c 'import sqlite3; c=sqlite3.connect("file:/target/xah-live-budget.db?mode=ro",uri=True); print(sum(float(r[0]) for r in c.execute("SELECT vnd FROM xah_live_spend").fetchall()))')"
+[[ "${LEDGER_AFTER_BLOCK}" == "123.0" ]] || { echo "ERROR: 123 VND ledger was altered (${LEDGER_AFTER_BLOCK})!" >&2; exit 1; }
+echo "L2-08_NEG6_LEDGER_123_VND_NON_REGRESSION=PASS (preserved=${LEDGER_AFTER_BLOCK})" >> l2-evidence/l2-08-backup.txt
+
+# Negative 7 (Real Docker Interrupted Restore Journal + --recover): simulate SIGKILL mid-commit -> normal restore blocked, --recover restores exact original SHA-256!
+docker run --rm -v tommy-ci-qa-neg-target:/target:rw "${HELPER_IMG}" python -c '
+import json, pathlib, shutil
+t = pathlib.Path("/target")
+p = t / ".restore_prev_sigkill"
+p.mkdir(exist_ok=True)
+shutil.copy2(t / "tommy.db", p / "tommy.db")
+(t / "tommy.db").write_bytes(b"PARTIAL_CORRUPT_MID_COMMIT")
+(t / "restore.journal.json").write_text(json.dumps({"txid":"sigkill","state":"COMMITTING","prev_dir":".restore_prev_sigkill","stage_dir":"","added_files":[]}))
+'
+if bash scripts/deploy/restore.sh --backup-dir "${LATEST_BACKUP}" --target-volume tommy-ci-qa-neg-target --allow-overwrite --state-dir "${QA_STATE_DIR}" 2>/dev/null; then
+  echo "ERROR: restore.sh must block when unrecovered restore.journal.json exists!" >&2; exit 1
+fi
+bash scripts/deploy/restore.sh --target-volume tommy-ci-qa-neg-target --recover --state-dir "${QA_STATE_DIR}" | grep -q "RECOVERY_OK"
+RECOVERED_SHA="$(docker run --rm -v tommy-ci-qa-neg-target:/target:ro "${HELPER_IMG}" python -c 'import hashlib,pathlib; print(hashlib.sha256(pathlib.Path("/target/tommy.db").read_bytes()).hexdigest())')"
+[[ "${RECOVERED_SHA}" == "${SENTINEL_BEFORE}" ]] || { echo "ERROR: --recover did not restore exact original tommy.db!" >&2; exit 1; }
+echo "L2-08_NEG7_INTERRUPTED_JOURNAL_RECOVERY=PASS" >> l2-evidence/l2-08-backup.txt
 rm -rf "${TAMPER_DIR}" "${BADVER_DIR}" "${MISS_DIR}"
 
 echo "=== L2-09: Real Local Registry Update (V1->V2), Explicit Rollback (V2->V1), Forced-Failure Auto-Rollback & Flock Contention ==="
@@ -383,7 +416,68 @@ grep -q '"rollback_status": "SUCCESS"' "${QA_STATE_DIR}/active-release.json"
 bash scripts/deploy/smoke-test.sh --base-url http://127.0.0.1:18110 >/dev/null
 verify_qa_data_and_ledger "post-auto-rollback-v1"
 cp "${QA_STATE_DIR}/active-release.json" l2-evidence/l2-09-active-release.json
+# Verify BROKEN_DIGEST is strictly in failed_candidate_image and NEVER in known_good_image or previous_successful_image!
+python3 - "${QA_STATE_DIR}/active-release.json" "${GOOD_V1_DIGEST}" "${BROKEN_DIGEST}" <<'PY'
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+good, broken = sys.argv[2], sys.argv[3]
+assert d["known_good_image"] == good, f"known_good_image corrupted: {d}"
+assert d["previous_successful_image"] == good, f"previous_successful_image corrupted: {d}"
+assert d["failed_candidate_image"] == broken, f"failed_candidate_image missing: {d}"
+assert d.get("previous_image") != broken, f"legacy previous_image contains broken digest: {d}"
+PY
 echo "L2-09_FORCED_FAILURE_AUTO_ROLLBACK=PASS AUTO_ROLLBACK_MS=${ROLLBACK_MS}" >> l2-evidence/l2-09-update-rollback.txt
+
+# 4b. Default rollback (NO --known-good-image flag) after forced failure -> MUST choose GOOD_V1_DIGEST (never BROKEN_DIGEST!)
+bash scripts/deploy/rollback.sh \
+  --project tommy-ci-qa \
+  --compose-file deploy/local/compose.yaml \
+  --env-file deploy/local/qa.env \
+  --state-dir "${QA_STATE_DIR}" \
+  --base-url http://127.0.0.1:18110 \
+  --image-var TOMMY_QA_IMAGE >/dev/null
+CID="$(docker compose -p tommy-ci-qa --env-file deploy/local/qa.env -f deploy/local/compose.yaml ps -q tommy-api)"
+[[ "$(docker inspect "${CID}" --format '{{.Image}}')" == "${GOOD_V1_ID}" ]] || { echo "ERROR: Default rollback did not stay on GOOD_V1!" >&2; exit 1; }
+verify_qa_data_and_ledger "post-default-rollback-v1"
+echo "L2-09_DEFAULT_ROLLBACK_AFTER_FORCED_FAILURE=PASS" >> l2-evidence/l2-09-update-rollback.txt
+
+# 4c. Post-migration schema-changed failure -> MUST exit 3 with BLOCKED_SCHEMA_MIGRATED (refuse blind auto-rollback!)
+printf 'FROM tommy-api:ci-qa\nENTRYPOINT ["/app/.venv/bin/python", "-c", "import sqlite3,sys; c=sqlite3.connect(\"/data/tommy.db\"); c.execute(\"UPDATE alembic_version SET version_num=\\\"9999_broken_mig\\\"\"); c.commit(); c.close(); sys.exit(1)"]\n' \
+  | docker build -t 127.0.0.1:5000/tommy-api:post-mig-fail - >/dev/null
+docker push 127.0.0.1:5000/tommy-api:post-mig-fail >/dev/null
+POST_MIG_DIGEST="$(docker inspect --format='{{index .RepoDigests 0}}' 127.0.0.1:5000/tommy-api:post-mig-fail)"
+set +e
+bash scripts/deploy/update.sh \
+  --expected-active "${GOOD_V1_DIGEST}" \
+  --target-image "${POST_MIG_DIGEST}" \
+  --project tommy-ci-qa \
+  --compose-file deploy/local/compose.yaml \
+  --env-file deploy/local/qa.env \
+  --volume tommy-ci-qa_tommy-qa-data \
+  --backup-dir "${QA_BAK_DIR}" \
+  --state-dir "${QA_STATE_DIR}" \
+  --base-url http://127.0.0.1:18110 \
+  --image-var TOMMY_QA_IMAGE \
+  --ready-timeout 6 \
+  --auto-rollback >/dev/null 2>&1
+PM_RC=$?
+set -e
+[[ "${PM_RC}" == "3" ]] || { echo "ERROR: Post-migration failure must exit 3 (got ${PM_RC})!" >&2; exit 1; }
+grep -q '"rollback_status": "BLOCKED_SCHEMA_MIGRATED"' "${QA_STATE_DIR}/active-release.json"
+echo "L2-09_POST_MIGRATION_FAILURE_GUARD=PASS (exit=${PM_RC})" >> l2-evidence/l2-09-update-rollback.txt
+
+# Cleanly revert synthetic schema mutation on QA volume and bring GOOD_V1 back up for remaining L2-09/L2-11 steps
+docker run --rm -v tommy-ci-qa_tommy-qa-data:/source:rw "${HELPER_IMG}" python -c 'import sqlite3; c=sqlite3.connect("/source/tommy.db"); c.execute("UPDATE alembic_version SET version_num=\"0002_integration\""); c.commit(); c.close()'
+bash scripts/deploy/rollback.sh \
+  --known-good-image "${GOOD_V1_DIGEST}" \
+  --project tommy-ci-qa \
+  --compose-file deploy/local/compose.yaml \
+  --env-file deploy/local/qa.env \
+  --state-dir "${QA_STATE_DIR}" \
+  --base-url http://127.0.0.1:18110 \
+  --image-var TOMMY_QA_IMAGE >/dev/null
+CID="$(docker compose -p tommy-ci-qa --env-file deploy/local/qa.env -f deploy/local/compose.yaml ps -q tommy-api)"
+verify_qa_data_and_ledger "post-mig-recovery-v1"
 
 # 5. Real concurrency lock contention test
 (

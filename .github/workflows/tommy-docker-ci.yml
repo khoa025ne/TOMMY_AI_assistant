@@ -86,9 +86,22 @@ jobs:
       - name: Sync frozen dependencies (no lock drift)
         run: uv sync --frozen --group dev
 
-      - name: Run offline deployment, boundary, secret, and V2 tests (0 VND AI)
+      - name: Run Gate 1 & Gate 2 offline deployment, security, RBAC, budget, persistence, knowledge & V2 tests (0 VND AI)
         run: |
-          uv run pytest tests/deployment/ tests/test_tommy_v2_knowledge_and_prompt.py -q
+          uv run pytest \
+            tests/deployment/ \
+            tests/security/ \
+            tests/knowledge/ \
+            tests/core/test_budget.py \
+            tests/core/test_persistent_budget.py \
+            tests/core/test_storage.py \
+            tests/core/test_turns.py \
+            tests/core/test_telemetry.py \
+            tests/core/test_integration_retention.py \
+            tests/tools/ \
+            tests/setup/ \
+            tests/test_tommy_v2_knowledge_and_prompt.py \
+            -q | tee l2-evidence/gate2-backend-kb-security-tests.txt
 
       - name: L2-02 Cold build & cached build Linux amd64 image
         run: |
