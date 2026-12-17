@@ -28,6 +28,10 @@ trap 'echo "=== CI-L2-QA FAILED AT LINE $LINENO ==="; docker compose -p tommy-ci
 cp deploy/local/qa.env.example deploy/local/qa.env
 sed -i 's|TOMMY_QA_IMAGE=.*|TOMMY_QA_IMAGE=tommy-api:ci-qa|' deploy/local/qa.env
 
+mono_ms() {
+  python3 -c 'import time; print(time.monotonic_ns() // 1_000_000)'
+}
+
 wait_ready_ms() {
   local base_url="$1"
   python3 - "${base_url}" <<'PY'
@@ -145,7 +149,7 @@ for path in ("/healthz", "/readyz"):
             errs += 1
         lats.append((time.perf_counter() - t0) * 1000.0)
     lats.sort()
-    print(f"BENCH {path}: n=100 errors={errs} p50={statistics.median(lats):.2f}ms p95={lats[94]:.2f}ms max={lats[-1]:.2f}ms")
+    print(f"BENCH {path}: n=100 errors={errs} p50={statistics.median(lats):.2f}ms p95={lats[94]:.2f}ms p99={lats[98]:.2f}ms max={lats[-1]:.2f}ms")
     assert errs == 0
 PY
 docker stats --no-stream --format 'POST_LOAD Container={{.Name}} CPU={{.CPUPerc}} Mem={{.MemUsage}} PIDs={{.PIDs}}' "${CID}" | tee -a l2-evidence/l2-10-stats.txt
@@ -177,9 +181,9 @@ print(f"L2-07_PERSISTENCE_ORACLE=PASS row={row}")
 PY
 
 echo "=== L2-08: Real Backup + Restore + Negative Tamper / Overwrite-Invariance Suite ==="
-T_BAK0="$(date +%s%3N)"
+T_BAK0="$(mono_ms)"
 bash scripts/deploy/backup.sh --project tommy-ci-qa --volume tommy-ci-qa_tommy-qa-data --out-dir "${QA_BAK_DIR}" --state-dir "${QA_STATE_DIR}" | tee l2-evidence/l2-08-backup.txt
-T_BAK1="$(date +%s%3N)"
+T_BAK1="$(mono_ms)"
 BACKUP_MS="$((T_BAK1 - T_BAK0))"
 LATEST_BACKUP="$(ls -1dt "${QA_BAK_DIR}"/tommy-backup-* | head -n 1)"
 cp "${LATEST_BACKUP}/manifest.json" l2-evidence/l2-08-backup-manifest.json
@@ -191,9 +195,9 @@ fi
 echo "L2-08_NEG1_ACTIVE_VOLUME_BLOCKED=PASS" >> l2-evidence/l2-08-backup.txt
 
 # Positive restore to fresh volume + verify persisted oracle row survived backup & restore!
-T_RES0="$(date +%s%3N)"
+T_RES0="$(mono_ms)"
 bash scripts/deploy/restore.sh --backup-dir "${LATEST_BACKUP}" --target-volume tommy-ci-qa-restore-test --expected-alembic-version 0002_integration --state-dir "${QA_STATE_DIR}" | tee -a l2-evidence/l2-08-backup.txt
-T_RES1="$(date +%s%3N)"
+T_RES1="$(mono_ms)"
 RESTORE_MS="$((T_RES1 - T_RES0))"
 docker run --rm -i -v tommy-ci-qa-restore-test:/data:ro "${HELPER_IMG}" python - <<'PY' | tee -a l2-evidence/l2-08-backup.txt
 import sqlite3
@@ -348,7 +352,7 @@ bash scripts/deploy/update.sh \
   --base-url http://127.0.0.1:18110 \
   --image-var TOMMY_QA_IMAGE >/dev/null
 
-T_UPD0="$(date +%s%3N)"
+T_UPD0="$(mono_ms)"
 bash scripts/deploy/update.sh \
   --expected-active "${GOOD_V1_DIGEST}" \
   --target-image "${GOOD_V2_DIGEST}" \
@@ -360,7 +364,7 @@ bash scripts/deploy/update.sh \
   --state-dir "${QA_STATE_DIR}" \
   --base-url http://127.0.0.1:18110 \
   --image-var TOMMY_QA_IMAGE | tee -a l2-evidence/l2-09-update-rollback.txt
-T_UPD1="$(date +%s%3N)"
+T_UPD1="$(mono_ms)"
 UPDATE_MS="$((T_UPD1 - T_UPD0))"
 CID="$(docker compose -p tommy-ci-qa --env-file deploy/local/qa.env -f deploy/local/compose.yaml ps -q tommy-api)"
 AFTER_V2_ID="$(docker inspect "${CID}" --format '{{.Image}}')"
@@ -370,7 +374,7 @@ verify_qa_data_and_ledger "post-update-v2"
 echo "L2-09_REAL_UPDATE_V1_TO_V2=PASS UPDATE_MS=${UPDATE_MS}" >> l2-evidence/l2-09-update-rollback.txt
 
 # 3. Real explicit rollback.sh V2 -> V1 + verify ImageID, sentinel, ledger, schema & smoke
-T_ERB0="$(date +%s%3N)"
+T_ERB0="$(mono_ms)"
 bash scripts/deploy/rollback.sh \
   --known-good-image "${GOOD_V1_DIGEST}" \
   --project tommy-ci-qa \
@@ -380,7 +384,7 @@ bash scripts/deploy/rollback.sh \
   --base-url http://127.0.0.1:18110 \
   --image-var TOMMY_QA_IMAGE \
   --expected-alembic-version 0002_integration | tee -a l2-evidence/l2-09-update-rollback.txt
-T_ERB1="$(date +%s%3N)"
+T_ERB1="$(mono_ms)"
 EXPLICIT_ROLLBACK_MS="$((T_ERB1 - T_ERB0))"
 CID="$(docker compose -p tommy-ci-qa --env-file deploy/local/qa.env -f deploy/local/compose.yaml ps -q tommy-api)"
 AFTER_RB_ID="$(docker inspect "${CID}" --format '{{.Image}}')"
@@ -390,7 +394,7 @@ verify_qa_data_and_ledger "post-explicit-rollback-v1"
 echo "L2-09_EXPLICIT_ROLLBACK_V2_TO_V1=PASS EXPLICIT_ROLLBACK_MS=${EXPLICIT_ROLLBACK_MS}" >> l2-evidence/l2-09-update-rollback.txt
 
 # 4. Real forced-failure update V1 -> BROKEN_DIGEST with --auto-rollback -> MUST fail update, auto-rollback to V1, and pass smoke + data checks!
-T_RB0="$(date +%s%3N)"
+T_RB0="$(mono_ms)"
 if bash scripts/deploy/update.sh \
   --expected-active "${GOOD_V1_DIGEST}" \
   --target-image "${BROKEN_DIGEST}" \
@@ -406,7 +410,7 @@ if bash scripts/deploy/update.sh \
   --auto-rollback; then
   echo "ERROR: update to BROKEN_DIGEST should have exited non-zero!" >&2; exit 1
 fi
-T_RB1="$(date +%s%3N)"
+T_RB1="$(mono_ms)"
 ROLLBACK_MS="$((T_RB1 - T_RB0))"
 CID="$(docker compose -p tommy-ci-qa --env-file deploy/local/qa.env -f deploy/local/compose.yaml ps -q tommy-api)"
 AFTER_ARB_ID="$(docker inspect "${CID}" --format '{{.Image}}')"
