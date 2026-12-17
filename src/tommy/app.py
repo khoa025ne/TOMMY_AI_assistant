@@ -612,6 +612,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         raw_projects = payload.get("projects")
         if not isinstance(raw_projects, list):
             raw_projects = []
+        raw_ttl = payload.get("ttl_seconds")
+        if raw_ttl is None:
+            ttl_sec = 900
+        elif isinstance(raw_ttl, bool) or not isinstance(raw_ttl, int):
+            refuse(400, ErrorCode.INVALID_REQUEST, "ttl_seconds phải là số nguyên dương (60..3600).")
+        else:
+            ttl_sec = max(60, min(3600, raw_ttl))
+        expires_dt = _dt.now(_UTC) + _td(seconds=ttl_sec)
         try:
             rec = runtime.live_gateway.register_delegated_session(
                 actor_id=str(payload.get("actor_id") or ""),
@@ -620,11 +628,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 projects=[p for p in raw_projects if isinstance(p, dict)],
                 delegated_access_token=str(payload.get("delegated_access_token") or ""),
                 selected_project_id=(str(payload["selected_project_id"]) if payload.get("selected_project_id") else None),
+                expires_at=expires_dt,
             )
         except LiveBEError as exc:
             _raise_live(exc)
-        ttl_sec = max(60, min(3600, int(payload.get("ttl_seconds") or 900)))
-        expires_at = (_dt.now(_UTC) + _td(seconds=ttl_sec)).isoformat()
+        expires_at = expires_dt.isoformat()
         projects = [{"projectId": pid, "name": pname} for pid, pname in rec.permitted_projects.items()]
         used = runtime.actor_quota.count_today(rec.actor_id)
         return {

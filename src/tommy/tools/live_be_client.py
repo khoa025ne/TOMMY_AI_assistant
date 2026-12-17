@@ -89,6 +89,7 @@ class LiveSessionRecord:
     selected_project_id: str | None = None
     revision: int = 0
     revoked: bool = False
+    expires_at: datetime | None = None
     refresh_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     working_context: ConversationWorkingContext | None = None
 
@@ -135,12 +136,16 @@ class LiveRoadGuardGateway:
         projects: list[dict[str, Any]],
         delegated_access_token: str = "",
         selected_project_id: str | None = None,
+        expires_at: datetime | None = None,
     ) -> LiveSessionRecord:
         """Register a server-to-server SSO session issued by RoadGuard BE (never accepts client-asserted roles)."""
         role = _role_from_be(raw_role)
         clean_actor = str(actor_id or "").strip()
-        if not clean_actor:
-            raise LiveBEError(400, "invalid_request", "Thiếu actor_id từ phiên RoadGuard.")
+        if not clean_actor or len(clean_actor) > 128 or any(ord(ch) < 32 for ch in clean_actor):
+            raise LiveBEError(400, "invalid_request", "actor_id từ phiên RoadGuard không hợp lệ.")
+        clean_name = str(display_name or clean_actor).strip()
+        if len(clean_name) > 128 or any(ord(ch) < 32 for ch in clean_name):
+            raise LiveBEError(400, "invalid_request", "display_name từ phiên RoadGuard không hợp lệ.")
         permitted: dict[str, str] = {}
         for item in projects:
             pid = _valid_uuid(item.get("projectId") or item.get("id"))
@@ -156,12 +161,13 @@ class LiveRoadGuardGateway:
         rec = LiveSessionRecord(
             opaque_token=opaque,
             actor_id=clean_actor,
-            display_name=str(display_name or clean_actor).strip(),
+            display_name=clean_name,
             role=role,
             access_token=str(delegated_access_token or ""),
             refresh_token="",
             permitted_projects=permitted,
             selected_project_id=chosen,
+            expires_at=expires_at,
         )
         self._sessions[opaque] = rec
         return rec
@@ -311,6 +317,11 @@ class LiveRoadGuardGateway:
         rec = self._sessions.get(opaque_token)
         if rec is None or rec.revoked:
             raise LiveBEError(401, "unauthenticated", "Phiên làm việc không hợp lệ hoặc đã đăng xuất.")
+        if rec.expires_at is not None and datetime.now(UTC) >= rec.expires_at:
+            self._sessions.pop(opaque_token, None)
+            self._clear_session(rec)
+            self._cache.invalidate_session(rec.opaque_token[:24])
+            raise LiveBEError(401, "unauthenticated", "Phiên làm việc đã hết hạn.")
         return rec
 
     async def _single_flight_refresh(self, rec: LiveSessionRecord, failed_access: str) -> None:
