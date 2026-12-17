@@ -94,9 +94,19 @@ if expected_alembic and str(manifest.get("alembic_version") or "") != expected_a
     )
     sys.exit(1)
 for section in ("databases", "extra_files"):
+    seen_names = set()
     for item in manifest.get(section, []):
+        fname = str(item.get("file", ""))
+        if not re.fullmatch(r"[A-Za-z0-9._-]+", fname) or fname in {".", ".."} or fname in seen_names:
+            print(f"ERROR: invalid or duplicate filename in manifest: {fname!r}", file=sys.stderr)
+            sys.exit(1)
+        seen_names.add(fname)
+        src_check = bdir / fname
+        if src_check.is_symlink():
+            print(f"ERROR: symlink forbidden in backup: {fname}", file=sys.stderr)
+            sys.exit(1)
         if not sha_re.fullmatch(str(item.get("sha256", ""))):
-            print(f"ERROR: invalid sha256 in manifest for {item.get('file')}", file=sys.stderr)
+            print(f"ERROR: invalid sha256 in manifest for {fname}", file=sys.stderr)
             sys.exit(1)
 
 # Ensure target directory is owned by Tommy UID/GID 10001
