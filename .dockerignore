@@ -1,0 +1,55 @@
+# Tommy Production Docker — Strict .dockerignore
+# Never leak secrets, dev databases, demo corpora, caches, or Windows artifacts into build context.
+
+.git
+.gitignore
+.gitattributes
+.github
+.venv
+.cache
+.mypy_cache
+.pytest_cache
+.ruff_cache
+.tmp_pytest_cache
+**/__pycache__
+**/*.pyc
+**/*.pyo
+
+# Secrets & environment files
+.env
+.env.*
+*.env
+!deploy/**/qa.env.example
+!deploy/**/server.env.example
+secrets/
+**/secrets/*
+!deploy/server/secrets/README.md
+*.dpapi
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Local storage, SQLite databases, logs, backups, archives
+storage/
+evidence/
+**/*.db
+**/*.db-wal
+**/*.db-shm
+**/*.sqlite*
+**/*.log
+**/*.tar
+**/*.tar.gz
+**/*.zip
+
+# Demo corpora, tests, standalone UI, docs, evaluations
+knowledge/demo/
+intelligence/demo/
+tests/
+evaluations/
+docs/
+ui/
+scripts/
+deploy/
+AGENTS.md
+README.md

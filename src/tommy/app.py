@@ -1,19 +1,22 @@
 import asyncio
+import ipaddress
+import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Annotated, NoReturn
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.base import RequestResponseEndpoint
 from starlette.responses import Response
 
-from .config import Settings
+from .config import DeployProfile, Settings
 from .contracts import CONTRACT_VERSION
 from .contracts.common import (
     ActorContext,
@@ -56,8 +59,10 @@ from .contracts.turns import (
     TurnStatus,
 )
 from .core.storage.repositories import prune_storage
-from .http_boundary import PostBodyLimit
+from .http_boundary import PostBodyLimit, SecurityGatewayMiddleware, SlidingWindowRateLimiter
 from .runtime import LocalRuntime
+from .standalone_ui import STANDALONE_BETA_HTML
+from .tools.live_be_client import LiveBEError
 
 
 def error_body(code: ErrorCode, message: str, retryable: bool = False) -> ErrorEnvelope:
@@ -121,6 +126,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     app.add_middleware(PostBodyLimit)
+    app.add_middleware(
+        SecurityGatewayMiddleware,
+        rate_limiter=SlidingWindowRateLimiter(
+            per_session_limit=config.rate_limit_per_session,
+            global_limit=config.rate_limit_global,
+            window_s=config.rate_limit_window_s,
+        ),
+        max_concurrent=config.max_concurrent_turns,
+    )
     # CORS must also pass the local boundary, including preflight.
     app.add_middleware(
         CORSMiddleware,
@@ -130,17 +144,60 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_credentials=False,
     )
 
+    def _peer_is_trusted_proxy(peer: str | None) -> bool:
+        if not peer:
+            return False
+        if peer in config.trusted_proxies:
+            return True
+        try:
+            addr = ipaddress.ip_address(peer)
+        except ValueError:
+            return False
+        for item in config.trusted_proxies:
+            try:
+                if "/" in item:
+                    if addr in ipaddress.ip_network(item, strict=False):
+                        return True
+                elif addr == ipaddress.ip_address(item):
+                    return True
+            except ValueError:
+                continue
+        return False
+
     @app.middleware("http")
     async def local_boundary(request: Request, call_next: RequestResponseEndpoint) -> Response:
         peer = request.client.host if request.client else None
         origin = request.headers.get("origin")
-        if (
-            peer != "127.0.0.1"
-            or request.url.hostname != "127.0.0.1"
-            or (origin is not None and origin not in config.allowed_origins)
-        ):
-            error = error_body(ErrorCode.FORBIDDEN, "Yêu cầu nằm ngoài phạm vi local.")
-            return JSONResponse(error.model_dump(mode="json"), status_code=403)
+        req_host = (request.url.hostname or "").lower()
+
+        if config.deploy_profile == DeployProfile.SERVER:
+            # Allow minimal container loopback liveness check without Origin
+            if request.url.path == "/healthz" and peer in {"127.0.0.1", "::1"} and origin is None:
+                response = await call_next(request)
+                response.headers["Cache-Control"] = "no-store"
+                return response
+            # Reject spoofed forwarded headers from untrusted peers
+            has_forwarded = bool(
+                request.headers.get("x-forwarded-host") or request.headers.get("x-forwarded-for")
+            )
+            if has_forwarded and not _peer_is_trusted_proxy(peer):
+                error = error_body(ErrorCode.FORBIDDEN, "Proxy chuyển tiếp không nằm trong danh sách tin cậy.")
+                return JSONResponse(error.model_dump(mode="json"), status_code=403)
+            if req_host not in config.trusted_hosts:
+                error = error_body(ErrorCode.FORBIDDEN, "Host không nằm trong danh sách được phép.")
+                return JSONResponse(error.model_dump(mode="json"), status_code=403)
+            if origin is not None and origin not in config.allowed_origins:
+                error = error_body(ErrorCode.FORBIDDEN, "Origin không nằm trong danh sách được phép.")
+                return JSONResponse(error.model_dump(mode="json"), status_code=403)
+        else:
+            if (
+                peer != "127.0.0.1"
+                or req_host != "127.0.0.1"
+                or (origin is not None and origin not in config.allowed_origins)
+            ):
+                error = error_body(ErrorCode.FORBIDDEN, "Yêu cầu nằm ngoài phạm vi local.")
+                return JSONResponse(error.model_dump(mode="json"), status_code=403)
+
         response = await call_next(request)
         response.headers["Cache-Control"] = "no-store"
         return response
@@ -356,6 +413,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     result = runtime.navigation.resolve(action, context)
                     if result.decision.allowed:
                         return ActionPreview(decision=result.decision, preview_path=result.preview_path)
+                    if result.decision.reason == "stale_context":
+                        refuse(409, ErrorCode.STALE_CONTEXT, "Điều hướng đã hết hạn hoặc ngữ cảnh đã thay đổi.")
         refuse(404, ErrorCode.NOT_FOUND, "Tommy không tìm thấy điều hướng đã cấp.")
 
     @app.post("/v1/guide/check", response_model=GuideProgress)
@@ -400,5 +459,335 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/v1/lab/evaluation", response_model=EvalReport)
     def evaluation(actor: Annotated[ActorContext, Depends(require_developer)]) -> NoReturn:
         unavailable()
+
+    _WEB_APP_DIR = Path(__file__).resolve().parent / "web_app"
+    _ALLOWED_ASSETS: dict[str, str] = {
+        "styles.css": "text/css; charset=utf-8",
+        "icons.js": "application/javascript; charset=utf-8",
+        "markdown.js": "application/javascript; charset=utf-8",
+        "components.js": "application/javascript; charset=utf-8",
+        "app.js": "application/javascript; charset=utf-8",
+    }
+
+    @app.get("/", include_in_schema=False)
+    def product_app_ui() -> HTMLResponse:
+        index_path = _WEB_APP_DIR / "index.html"
+        return HTMLResponse(index_path.read_text(encoding="utf-8"))
+
+    @app.get("/assets/{filename}", include_in_schema=False)
+    def product_app_asset(filename: str) -> FileResponse:
+        media_type = _ALLOWED_ASSETS.get(filename)
+        if media_type is None:
+            refuse(404, ErrorCode.NOT_FOUND, "Không tìm thấy tài nguyên giao diện.")
+        asset_path = _WEB_APP_DIR / filename
+        if not asset_path.is_file():
+            refuse(404, ErrorCode.NOT_FOUND, "Không tìm thấy tài nguyên giao diện.")
+        return FileResponse(asset_path, media_type=media_type)
+
+    @app.get("/dev/qa", include_in_schema=False)
+    def developer_qa_console() -> HTMLResponse:
+        if not config.developer_enabled:
+            refuse(403, ErrorCode.FORBIDDEN, "Developer Console chỉ dành cho chế độ developer local.")
+        return HTMLResponse(STANDALONE_BETA_HTML)
+
+    @app.get("/v1/beta/status", include_in_schema=False)
+    async def beta_status(
+        actor: Annotated[ActorContext, Depends(require_actor)], runtime: Runtime,
+    ) -> dict[str, object]:
+        return await runtime.beta_status(actor)
+
+    @app.get("/v1/beta/tool-catalog", include_in_schema=False)
+    async def beta_tool_catalog(
+        actor: Annotated[ActorContext, Depends(require_developer)],
+        runtime: Runtime,
+    ) -> dict[str, object]:
+        _ = actor
+        return runtime.tool_catalog.stats()
+
+    @app.post("/v1/beta/be-test", include_in_schema=False)
+    async def beta_be_test(
+        payload: dict[str, str | None],
+        actor: Annotated[ActorContext, Depends(require_actor)],
+        runtime: Runtime,
+    ) -> dict[str, object]:
+        return await runtime.run_be_connection_test(actor, payload.get("project_id"))
+
+    def _live_token(credentials: HTTPAuthorizationCredentials | None) -> str:
+        if credentials is None or not credentials.credentials.startswith("rg_"):
+            raise HTTPException(
+                401,
+                detail=error_body(ErrorCode.UNAUTHENTICATED, "Chưa đăng nhập phiên RoadGuard Live."),
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        return credentials.credentials
+
+    def _raise_live(exc: LiveBEError) -> NoReturn:
+        code_map = {
+            "unauthenticated": ErrorCode.UNAUTHENTICATED,
+            "forbidden": ErrorCode.FORBIDDEN,
+            "not_found": ErrorCode.NOT_FOUND,
+            "invalid_request": ErrorCode.INVALID_REQUEST,
+            "rate_limited": ErrorCode.RATE_LIMITED,
+            "budget_exhausted": ErrorCode.BUDGET_EXHAUSTED,
+            "upstream_unavailable": ErrorCode.UPSTREAM_UNAVAILABLE,
+        }
+        refuse(exc.status_code, code_map.get(exc.code, ErrorCode.UPSTREAM_UNAVAILABLE), exc.safe_message)
+
+    @app.get("/readyz", include_in_schema=False)
+    async def readiness_check(runtime: Runtime) -> JSONResponse:
+        """Capability-aware readiness probe (zero paid AI calls, zero secret leaks)."""
+        storage_dir = runtime.settings.storage_dir
+        storage_ok = storage_dir.is_dir() and os.access(storage_dir, os.W_OK)
+        usable_key, cred_source, _ = runtime.ai_executor.credential_status()
+        kb_approved = False
+        try:
+            kb_stat = await asyncio.to_thread(runtime.knowledge.status, "")
+            kb_approved = getattr(kb_stat, "chunk_count", 0) > 0
+        except Exception:
+            kb_approved = False
+
+        if not storage_ok:
+            overall = "BLOCKED"
+            http_status = 503
+        elif (runtime.settings.model_live_approved and not usable_key) or not kb_approved:
+            overall = "DEGRADED"
+            http_status = 200
+        else:
+            overall = "READY"
+            http_status = 200
+
+        body = {
+            "status": overall,
+            "deploy_profile": runtime.settings.deploy_profile.value,
+            "integration_profile": runtime.settings.profile.value,
+            "capabilities": {
+                "storage_writable": storage_ok,
+                "be_configured": bool(runtime.settings.be_base_url),
+                "knowledge_approved": kb_approved,
+                "demo_knowledge_blocked": runtime.settings.deploy_profile == DeployProfile.SERVER or not runtime.settings.demo_enabled,
+                "model_live_approved": runtime.settings.model_live_approved,
+                "model_credential_ready": usable_key,
+                "model_credential_source": cred_source if usable_key else "none",
+                "nlu_egress_approved": runtime.ai_executor.nlu_egress_approved,
+                "live_egress_approved": runtime.settings.live_egress_approved,
+            },
+        }
+        return JSONResponse(body, status_code=http_status)
+
+    @app.post("/v1/live/auth/login", include_in_schema=False)
+    async def live_login(payload: dict[str, str], runtime: Runtime) -> dict[str, object]:
+        if not config.allow_standalone_login or config.deploy_profile == DeployProfile.SERVER:
+            refuse(
+                403,
+                ErrorCode.FORBIDDEN,
+                "Đăng nhập trực tiếp bằng mật khẩu bị tắt trên bản server; sử dụng phiên tích hợp RoadGuard.",
+            )
+        email = str(payload.get("email") or "").strip()
+        password = str(payload.get("password") or "")
+        if not email or not password:
+            refuse(400, ErrorCode.INVALID_REQUEST, "Vui lòng nhập email và mật khẩu tài khoản RoadGuard.")
+        try:
+            rec = await runtime.live_gateway.login(email, password)
+        except LiveBEError as exc:
+            _raise_live(exc)
+        projects = [
+            {"projectId": pid, "name": pname}
+            for pid, pname in rec.permitted_projects.items()
+        ]
+        used = runtime.actor_quota.count_today(rec.actor_id)
+        return {
+            "session_token": rec.opaque_token,
+            "role": rec.role.value,
+            "display_name": rec.display_name,
+            "projects": projects,
+            "selected_project_id": rec.selected_project_id,
+            "revision": rec.revision,
+            "quota": {
+                "used_today": used,
+                "daily_limit": runtime.actor_quota.daily_limit,
+                "remaining": max(0, runtime.actor_quota.daily_limit - used),
+            },
+        }
+
+    @app.post("/v1/live/auth/logout", include_in_schema=False)
+    async def live_logout(
+        credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+        runtime: Runtime,
+    ) -> dict[str, object]:
+        token = _live_token(credentials)
+        await runtime.live_gateway.logout(token)
+        runtime.security_events["cache_invalidations"] += 1
+        return {"status": "logged_out"}
+
+    @app.get("/v1/live/projects", include_in_schema=False)
+    async def live_projects(
+        credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+        runtime: Runtime,
+    ) -> dict[str, object]:
+        token = _live_token(credentials)
+        try:
+            rec = runtime.live_gateway.get_session(token)
+            data, _ = await runtime.live_gateway.call_get(token, "projects")
+        except LiveBEError as exc:
+            _raise_live(exc)
+        raw_p_items = data.get("items")
+        p_items: list[object] = raw_p_items if isinstance(raw_p_items, list) else []
+        return {
+            "role": rec.role.value,
+            "selected_project_id": rec.selected_project_id,
+            "projects": [
+                {"projectId": str(r.get("projectId")), "name": str(r.get("name") or r.get("projectId"))}
+                for r in p_items
+                if isinstance(r, dict) and r.get("projectId")
+            ],
+        }
+
+    @app.post("/v1/live/project", include_in_schema=False)
+    async def live_select_project(
+        payload: dict[str, str],
+        credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+        runtime: Runtime,
+    ) -> dict[str, object]:
+        token = _live_token(credentials)
+        try:
+            rec = runtime.live_gateway.select_project(token, str(payload.get("project_id") or ""))
+        except LiveBEError as exc:
+            _raise_live(exc)
+        return {
+            "selected_project_id": rec.selected_project_id,
+            "revision": rec.revision,
+            "role": rec.role.value,
+        }
+
+    @app.get("/v1/live/status", include_in_schema=False)
+    async def live_status(runtime: Runtime) -> dict[str, object]:
+        from hashlib import sha256
+        from .contracts.common import Role
+        from .intelligence.entity_graph import classify_catalog_permissions
+
+        usable, cred_source, _ = runtime.ai_executor.credential_status()
+        integrity = runtime.tool_catalog.integrity_report()
+        src_dir = Path(__file__).resolve().parent
+        fp_hash = sha256()
+        for rel in ("app.py", "runtime.py", "intelligence/goal_engine.py", "core/answer_gate.py"):
+            p = src_dir / rel
+            if p.is_file():
+                fp_hash.update(p.read_bytes())
+        return {
+            "status": "ok",
+            "runtime_version": f"{CONTRACT_VERSION}-level3-arch2",
+            "source_fingerprint": fp_hash.hexdigest()[:12],
+            "profile": runtime.settings.profile.value,
+            "execution_mode": runtime.settings.execution_mode.value,
+            "model_live_approved": runtime.settings.model_live_approved,
+            "live_egress_approved": runtime.settings.live_egress_approved,
+            "nlu_egress_approved": runtime.ai_executor.nlu_egress_approved,
+            "dpapi_ready": usable and cred_source == "windows_dpapi",
+            "credential_ready": usable,
+            "catalog_integrity_ok": integrity["metadata_consistent"],
+            "catalog_empty_roles_blocked": integrity["empty_roles_blocked_count"],
+            "permissions_pm": classify_catalog_permissions(runtime.tool_catalog, role=Role.PM, has_project=True),
+            "permissions_sup": classify_catalog_permissions(runtime.tool_catalog, role=Role.SUP, has_project=True),
+        }
+
+    @app.post("/v1/live/ask", include_in_schema=False)
+    async def live_ask(
+        payload: dict[str, object],
+        credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+        runtime: Runtime,
+    ) -> dict[str, object]:
+        token = _live_token(credentials)
+        message = str(payload.get("message") or "").strip()
+        if not message:
+            refuse(400, ErrorCode.INVALID_REQUEST, "Nội dung câu hỏi không được để trống.")
+        try:
+            return await runtime.unified_live_ask(
+                token,
+                message=message,
+                conversation_id=str(payload.get("conversation_id") or "") or None,
+                client_turn_id=str(payload.get("client_turn_id") or "") or None,
+                mode=str(payload.get("mode") or "ASSISTANT"),
+                execution_mode=str(payload.get("execution_mode") or "AI_FIRST"),
+                model_enabled=bool(payload.get("model_enabled", False)),
+                screen_context=payload.get("screen_context"),
+            )
+        except LiveBEError as exc:
+            _raise_live(exc)
+
+    @app.get("/v1/live/conversations", include_in_schema=False)
+    async def live_list_conversations(
+        credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+        runtime: Runtime,
+        project_id: Annotated[str | None, Query()] = None,
+        q: Annotated[str | None, Query()] = None,
+    ) -> dict[str, object]:
+        token = _live_token(credentials)
+        try:
+            rec = runtime.live_gateway.get_session(token)
+        except LiveBEError as exc:
+            _raise_live(exc)
+        items = runtime.live_history.list_conversations(
+            rec.actor_id,
+            project_id=project_id,
+            query=q,
+        )
+        return {"items": items}
+
+    @app.get("/v1/live/conversations/{conversation_id}", include_in_schema=False)
+    async def live_get_conversation(
+        conversation_id: str,
+        credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+        runtime: Runtime,
+    ) -> dict[str, object]:
+        token = _live_token(credentials)
+        try:
+            rec = runtime.live_gateway.get_session(token)
+        except LiveBEError as exc:
+            _raise_live(exc)
+        detail = runtime.live_history.get_conversation(rec.actor_id, conversation_id)
+        if detail is None:
+            refuse(404, ErrorCode.NOT_FOUND, "Không tìm thấy cuộc hội thoại.")
+        return detail
+
+    @app.post("/v1/live/conversations/{conversation_id}/rename", include_in_schema=False)
+    async def live_rename_conversation(
+        conversation_id: str,
+        payload: dict[str, str],
+        credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+        runtime: Runtime,
+    ) -> dict[str, object]:
+        token = _live_token(credentials)
+        try:
+            rec = runtime.live_gateway.get_session(token)
+        except LiveBEError as exc:
+            _raise_live(exc)
+        ok = runtime.live_history.rename_conversation(rec.actor_id, conversation_id, str(payload.get("title") or ""))
+        if not ok:
+            refuse(404, ErrorCode.NOT_FOUND, "Không thể đổi tên cuộc hội thoại.")
+        return {"status": "renamed"}
+
+    @app.delete("/v1/live/conversations/{conversation_id}", include_in_schema=False)
+    async def live_delete_conversation(
+        conversation_id: str,
+        credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+        runtime: Runtime,
+    ) -> dict[str, object]:
+        token = _live_token(credentials)
+        try:
+            rec = runtime.live_gateway.get_session(token)
+        except LiveBEError as exc:
+            _raise_live(exc)
+        ok = runtime.live_history.delete_conversation(rec.actor_id, conversation_id)
+        if not ok:
+            refuse(404, ErrorCode.NOT_FOUND, "Không tìm thấy cuộc hội thoại để xóa.")
+        return {"status": "deleted"}
+
+    @app.post("/v1/live/ai-smoke", include_in_schema=False)
+    async def live_ai_smoke(
+        actor: Annotated[ActorContext, Depends(require_actor)],
+        runtime: Runtime,
+    ) -> dict[str, object]:
+        _ = actor
+        return await runtime.run_ai_smoke_test()
 
     return app

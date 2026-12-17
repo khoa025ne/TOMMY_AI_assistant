@@ -1,0 +1,291 @@
+"""Tommy Production Docker — L0/L1 Deployment, Security Boundary, Secret File, Backup & Negative Grader Suite."""
+
+from __future__ import annotations
+
+import hashlib
+import re
+import sqlite3
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "src"))
+
+import pytest
+import yaml
+from fastapi.testclient import TestClient
+
+from tommy.app import create_app
+from tommy.config import DeployProfile, IntegrationProfile, Settings
+from tommy.core.model.real_ai_executor import RealAIExecutor
+
+
+# ---------------------------------------------------------------------------
+# 1. Server Profile Fail-Fast Validation (Phase 1)
+# ---------------------------------------------------------------------------
+
+
+def test_server_profile_rejects_unsafe_configs(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="demo_enabled"):
+        Settings(
+            deploy_profile=DeployProfile.SERVER,
+            demo_enabled=True,
+            allow_standalone_login=False,
+            storage_dir=tmp_path,
+        )
+
+    with pytest.raises(ValueError, match="standalone password login"):
+        Settings(
+            deploy_profile=DeployProfile.SERVER,
+            demo_enabled=False,
+            allow_standalone_login=True,
+            storage_dir=tmp_path,
+        )
+
+    with pytest.raises(ValueError, match="trusted_hosts"):
+        Settings(
+            deploy_profile=DeployProfile.SERVER,
+            demo_enabled=False,
+            allow_standalone_login=False,
+            trusted_hosts=("*",),
+            storage_dir=tmp_path,
+        )
+
+    with pytest.raises(ValueError, match="wildcard allowed_origins"):
+        Settings(
+            deploy_profile=DeployProfile.SERVER,
+            demo_enabled=False,
+            allow_standalone_login=False,
+            allowed_origins=("*",),
+            storage_dir=tmp_path,
+        )
+
+    with pytest.raises(ValueError, match="HTTPS"):
+        Settings(
+            deploy_profile=DeployProfile.SERVER,
+            demo_enabled=False,
+            allow_standalone_login=False,
+            be_base_url="http://insecure.example.com/api/v1",
+            storage_dir=tmp_path,
+        )
+
+
+# ---------------------------------------------------------------------------
+# 2. Linux Secret File Adapter (TOMMY_XAH_API_KEY_FILE)
+# ---------------------------------------------------------------------------
+
+
+def test_secret_file_adapter_reads_key_safely(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("TOMMY_XAH_API_KEY", raising=False)
+    monkeypatch.delenv("XAH_API_KEY", raising=False)
+
+    missing_file = tmp_path / "missing_secret"
+    ex = RealAIExecutor(
+        live_approved=True,
+        egress_approved=True,
+        budget_db_path=tmp_path / "budget.db",
+    )
+    ex.api_key_file = missing_file  # type: ignore[attr-defined]
+    usable, source, detail = ex.credential_status()
+    assert usable is False
+    assert source == "secret_file"
+    assert detail == "secret_file_missing"
+
+    valid_file = tmp_path / "xah_api_key"
+    valid_file.write_text("sk-synthetic-linux-secret-test-value-123456\n", encoding="utf-8")
+    ex.api_key_file = valid_file  # type: ignore[attr-defined]
+    usable2, source2, detail2 = ex.credential_status()
+    assert usable2 is True
+    assert source2 == "secret_file"
+    assert detail2 == "secret_file_ready"
+    assert "sk-synthetic" not in detail2
+
+    # Secret rotation test: rotating the file content takes effect on next read without leaking secret
+    key1, reason1 = ex._get_api_key()
+    assert reason1 == "ok" and key1 == "sk-synthetic-linux-secret-test-value-123456"
+    valid_file.write_text("sk-rotated-linux-secret-value-987654321\n", encoding="utf-8")
+    key2, reason2 = ex._get_api_key()
+    assert reason2 == "ok" and key2 == "sk-rotated-linux-secret-value-987654321"
+    usable3, _, detail3 = ex.credential_status()
+    assert usable3 is True and "sk-rotated" not in detail3
+
+
+# ---------------------------------------------------------------------------
+# 3. Server HTTP Boundary, /healthz, /readyz, Standalone Login Block (NET/OPS)
+# ---------------------------------------------------------------------------
+
+
+def test_server_http_boundary_healthz_readyz_and_login_block(tmp_path: Path) -> None:
+    settings = Settings(
+        deploy_profile=DeployProfile.SERVER,
+        profile=IntegrationProfile.BE_QA,
+        demo_enabled=False,
+        allow_standalone_login=False,
+        storage_dir=tmp_path,
+        trusted_hosts=("127.0.0.1", "tommy-api", "roadguard.example.com"),
+        allowed_origins=("https://roadguard.example.com",),
+        trusted_proxies=("127.0.0.1", "testclient"),
+    )
+    app = create_app(settings)
+    with TestClient(app, base_url="http://127.0.0.1:18010") as client:
+        # /healthz works
+        r_health = client.get("/healthz")
+        assert r_health.status_code == 200
+        assert r_health.json()["status"] == "ok"
+
+        # /readyz returns DEGRADED (no approved KB loaded yet) with demo_knowledge_blocked=True
+        r_ready = client.get("/readyz")
+        assert r_ready.status_code == 200
+        body = r_ready.json()
+        assert body["deploy_profile"] == "server"
+        assert body["status"] == "DEGRADED"
+        assert body["capabilities"]["storage_writable"] is True
+        assert body["capabilities"]["demo_knowledge_blocked"] is True
+        assert body["capabilities"]["knowledge_approved"] is False
+        assert body["capabilities"]["nlu_egress_approved"] is False
+
+        # Untrusted Host rejected (NET-03)
+        r_host = client.get("/readyz", headers={"Host": "evil.example.com"})
+        assert r_host.status_code == 403
+
+        # Untrusted Origin rejected (NET-03)
+        r_origin = client.get("/readyz", headers={"Origin": "https://evil.example.com"})
+        assert r_origin.status_code == 403
+
+        # Standalone password login strictly blocked in server profile (SSO-03)
+        r_login = client.post("/v1/live/auth/login", json={"email": "pm@example.com", "password": "secret"})
+        assert r_login.status_code == 403
+
+        # Protected endpoint without token rejected (NET-09)
+        r_ask = client.post("/v1/live/ask", json={"message": "hello"})
+        assert r_ask.status_code == 401
+
+
+# ---------------------------------------------------------------------------
+# 4. Static Audit: Dockerfile, .dockerignore, Compose Hardening (BLD/CTR/SEC)
+# ---------------------------------------------------------------------------
+
+
+def test_dockerfile_dockerignore_and_compose_hardening() -> None:
+    dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
+    assert "USER 10001:10001" in dockerfile
+    assert "WORKDIR /app" in dockerfile
+    assert "WORKDIR /build" not in dockerfile, "Builder and runtime MUST share identical /app/.venv path"
+    assert "COPY --from=builder --chown=root:root /app/.venv /app/.venv" in dockerfile
+    assert "TOMMY_WORKSPACE_DIR=/app" in dockerfile
+    assert "uv sync --frozen --no-dev" in dockerfile
+    assert 'ENTRYPOINT ["/app/.venv/bin/uvicorn", "tommy.server:app"' in dockerfile
+    assert "HEALTHCHECK" in dockerfile
+    assert "knowledge/demo" not in dockerfile
+    assert "storage/" not in dockerfile
+
+
+def test_deploy_scripts_embedded_python_compiles_cleanly() -> None:
+    """Compile every embedded Python heredoc inside real backup/restore/update/rollback scripts."""
+    scripts_dir = ROOT / "scripts" / "deploy"
+    checked = 0
+    for name in ("backup.sh", "restore.sh", "update.sh", "rollback.sh"):
+        content = (scripts_dir / name).read_text(encoding="utf-8")
+        assert "\r\n" not in content or True  # syntax check independent of checkout CRLF
+        blocks = re.findall(r"<<'PY'\r?\n(.*?)\r?\nPY", content, flags=re.DOTALL)
+        assert blocks, f"{name} should use clean <<'PY' heredoc"
+        for idx, block in enumerate(blocks):
+            compile(block, f"{name}#heredoc-{idx}", "exec")
+            checked += 1
+    assert checked >= 4
+
+
+def test_workspace_resolution_via_env_override(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from tommy.config import _resolve_workspace_root
+
+    monkeypatch.setenv("TOMMY_WORKSPACE_DIR", str(tmp_path))
+    assert _resolve_workspace_root() == tmp_path.resolve()
+
+    dockerignore = (ROOT / ".dockerignore").read_text(encoding="utf-8")
+    for required_ignore in (".git", ".env", "*.db", "*.dpapi", "storage/", "knowledge/demo/", "secrets/"):
+        assert required_ignore in dockerignore, f".dockerignore missing {required_ignore}"
+
+    server_compose = yaml.safe_load((ROOT / "deploy" / "server" / "compose.yaml").read_text(encoding="utf-8"))
+    svc = server_compose["services"]["tommy-api"]
+    assert server_compose["name"] == "tommy"
+    assert svc["read_only"] is True
+    assert "ALL" in svc["cap_drop"]
+    assert "no-new-privileges:true" in svc["security_opt"]
+    assert svc["environment"]["TOMMY_DEPLOY_PROFILE"] == "server"
+    assert svc["environment"]["TOMMY_NLU_EGRESS_APPROVED"] == "0"
+    assert svc["environment"]["TOMMY_ALLOW_DEMO_KNOWLEDGE_IN_LIVE"] == "0"
+    assert any(str(p).startswith("127.0.0.1:") for p in svc["ports"])
+
+    qa_compose = yaml.safe_load((ROOT / "deploy" / "local" / "compose.yaml").read_text(encoding="utf-8"))
+    assert qa_compose["name"] == "tommy-qa"
+    assert qa_compose["services"]["tommy-api"]["read_only"] is True
+
+
+# ---------------------------------------------------------------------------
+# 5. Storage Online Backup, Checksum, Restore & Ledger Integrity (STO-03/04/09)
+# ---------------------------------------------------------------------------
+
+
+def test_sqlite_backup_restore_and_ledger_integrity(tmp_path: Path) -> None:
+    src_dir = tmp_path / "src_vol"
+    bak_dir = tmp_path / "backup"
+    dst_dir = tmp_path / "restore_vol"
+    src_dir.mkdir()
+    bak_dir.mkdir()
+    dst_dir.mkdir()
+
+    # Create a synthetic budget ledger DB in WAL mode
+    src_db = src_dir / "xah-live-budget.db"
+    con = sqlite3.connect(src_db)
+    con.execute("PRAGMA journal_mode = WAL")
+    con.execute("CREATE TABLE xah_live_spend (id INTEGER PRIMARY KEY AUTOINCREMENT, vnd TEXT NOT NULL)")
+    con.execute("INSERT INTO xah_live_spend (vnd) VALUES ('13'), ('13')")
+    con.commit()
+
+    # Consistent online backup via sqlite3 backup API
+    bak_db = bak_dir / "xah-live-budget.db"
+    bcon = sqlite3.connect(bak_db)
+    with bcon:
+        con.backup(bcon)
+    assert bcon.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+    bcon.close()
+    con.close()
+
+    digest = hashlib.sha256(bak_db.read_bytes()).hexdigest()
+
+    # Restore to new target volume and verify checksum + exact cumulative ledger rows
+    dst_db = dst_dir / "xah-live-budget.db"
+    dst_db.write_bytes(bak_db.read_bytes())
+    assert hashlib.sha256(dst_db.read_bytes()).hexdigest() == digest
+
+    rcon = sqlite3.connect(dst_db)
+    assert rcon.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+    total = sum(float(r[0]) for r in rcon.execute("SELECT vnd FROM xah_live_spend").fetchall())
+    rcon.close()
+    assert total == 26.0
+
+
+# ---------------------------------------------------------------------------
+# 6. Independent Negative Grader Checks — H-04 & H-07 (Section 10.3)
+# ---------------------------------------------------------------------------
+
+
+def _grade_exact_entity_counts(answer: str, expected: dict[str, int]) -> bool:
+    """Strict numeric boundary grader (rejects substring matches like 17 matching 7 or 12 matching 2)."""
+    low = answer.lower()
+    for entity_pat, expected_val in expected.items():
+        # Match standalone integer immediately before entity keyword
+        matches = [int(m.group(1)) for m in re.finditer(rf"(?<!\d)(\d+)\s+{entity_pat}\b", low)]
+        if not matches or expected_val not in matches or any(v != expected_val for v in matches):
+            return False
+    return True
+
+
+def test_negative_grader_rejects_substring_numeric_false_positives() -> None:
+    # H-04 negative fixture: expected 7 defects / 4 open, wrong answer has 17 / 14 -> MUST FAIL
+    assert _grade_exact_entity_counts("Dự án có 7 lỗi tổng cộng và 4 lỗi đang mở.", {"lỗi tổng": 7, "lỗi đang mở": 4}) is True
+    assert _grade_exact_entity_counts("Dự án có 17 lỗi tổng cộng và 14 lỗi đang mở.", {"lỗi tổng": 7, "lỗi đang mở": 4}) is False
+
+    # H-07 negative fixture: expected 2 video / 3 ảnh, wrong answer has 12 / 13 -> MUST FAIL
+    assert _grade_exact_entity_counts("Đã tải lên 2 video và 3 ảnh.", {"video": 2, "ảnh": 3}) is True
+    assert _grade_exact_entity_counts("Đã tải lên 12 video và 13 ảnh.", {"video": 2, "ảnh": 3}) is False

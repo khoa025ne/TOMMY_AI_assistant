@@ -1,0 +1,50 @@
+{
+  "version": "1.2.0-rc.1",
+  "architecture": "Option A - Standalone Docker Compose on RoadGuard VPC",
+  "generated_at_utc": "2026-12-17T13:55:00Z",
+  "tommy_repo_head_sha": "ef89ae3f341b28d1a61c43d5d03365050d2f2524",
+  "tommy_working_tree_dirty": true,
+  "fe_repo_head_sha": "aa62a6ed69d369aad00d08a28aa8445e6a5defd1",
+  "be_reference_sha": "1da39eb9c111a2ef10c31aa47ac789b0ff60442a",
+  "uv_lock_sha256": "c8d20625293efa2555045fa2bb2d4915e5c2e73410723c4335a1e7b2ea287e13",
+  "target_platform": "linux/amd64",
+  "base_image": "python:3.12.8-slim-bookworm@sha256:2199a62885a12290dc9c5be3ca0681d367576ab7bf037da120e564723292a2f0",
+  "uv_builder_image": "ghcr.io/astral-sh/uv:0.6.14@sha256:3362a526af7eca2fcd8604e6a07e873fb6e4286d8837cb753503558ce1213664",
+  "image_digest": null,
+  "registry_ref": null,
+  "model_id": "pandaka/deepseek-v4.1-flash-1017",
+  "nlu_egress_approved": false,
+  "demo_knowledge_in_live": false,
+  "qa_ledger_vnd_spent": 565.5,
+  "qa_ledger_vnd_cap": 2000.0,
+  "prod_ledger_vnd_spent": 130.0,
+  "readiness_labels": [
+    "STATIC_READY",
+    "BLOCKED_DOCKER_TLS",
+    "BLOCKED_BE_SSO",
+    "BLOCKED_KNOWLEDGE",
+    "VPC_NOT_DEPLOYED"
+  ],
+  "blockers": [
+    {
+      "id": "BLK-DOCKER-TLS",
+      "owner": "Host / CI Runner",
+      "reason": "Docker Desktop Linux Engine 29.4.3 started cleanly, but host has no cached python:3.12 image and outbound pull to auth.docker.io failed TLS verification (x509: certificate signed by unknown authority). Build & L2 container smoke must run on Ubuntu Linux CI runner (.github/workflows/tommy-docker-ci.yml) or after trusting host root CA in Docker Desktop."
+    },
+    {
+      "id": "BLK-BE-SSO",
+      "owner": "BE Lead",
+      "reason": "RoadGuard BE does not yet expose POST /api/v1/tommy/session (0 tommy paths in openapi.json) or verified role grants for survey-tasks / task datasets."
+    },
+    {
+      "id": "BLK-KB",
+      "owner": "BA / Owner",
+      "reason": "No approved non-demo SOP knowledge.db provided yet; live workflow guidance returns knowledge_unavailable."
+    },
+    {
+      "id": "BLK-VPC",
+      "owner": "VPC Leader",
+      "reason": "Preflight infrastructure parameters, private registry namespace, and deployment window pending leader confirmation."
+    }
+  ]
+}
