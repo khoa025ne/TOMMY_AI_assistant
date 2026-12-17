@@ -240,6 +240,7 @@ jobs:
           echo "L2-11_ARCHIVE_IDENTITY=PASS (${RELOADED_ID})" >> l2-evidence/l2-11-archive-sha256.txt
 
       - name: Upload sanitized L2 evidence bundle & SBOM (verified SHA)
+        if: always()
         uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4.6.0
         with:
           name: tommy-l2-evidence

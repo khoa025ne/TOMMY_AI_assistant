@@ -13,7 +13,7 @@ EOF
 PROJECT="tommy"
 VOLUME="tommy_tommy-data"
 OUT_DIR=""
-HELPER_IMAGE="python:3.12.8-slim-bookworm@sha256:2199a62885a12290dc9c5be3ca0681d367576ab7bf037da120e564723292a2f0"
+HELPER_IMAGE="python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in

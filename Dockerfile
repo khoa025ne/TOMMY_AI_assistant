@@ -2,7 +2,7 @@
 # Identical /app/.venv absolute path in builder & runtime so console_scripts shebangs work cleanly.
 # Non-root (UID/GID 10001), read-only rootfs compatible, frozen uv.lock, zero demo/DB/secrets.
 
-ARG PYTHON_IMAGE=python:3.12.8-slim-bookworm@sha256:2199a62885a12290dc9c5be3ca0681d367576ab7bf037da120e564723292a2f0
+ARG PYTHON_IMAGE=python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
 ARG UV_IMAGE=ghcr.io/astral-sh/uv:0.6.14@sha256:3362a526af7eca2fcd8604e6a07e873fb6e4286d8837cb753503558ce1213664
 
 FROM ${UV_IMAGE} AS uv-bin
@@ -43,8 +43,9 @@ LABEL org.opencontainers.image.title="roadguard-tommy-api" \
       org.opencontainers.image.revision="${TOMMY_REVISION}" \
       org.opencontainers.image.created="${TOMMY_CREATED}"
 
-# Runtime OS packages: CA certificates + tzdata for Asia/Ho_Chi_Minh quota boundary
+# Runtime OS packages: security upgrades + CA certificates + tzdata for Asia/Ho_Chi_Minh quota boundary
 RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
     && apt-get install -y --no-install-recommends ca-certificates tzdata \
     && rm -rf /var/lib/apt/lists/*
 
