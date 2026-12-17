@@ -174,7 +174,7 @@ class LiveRoadGuardGateway:
         rec.revoked = True
         rec.access_token = ""
         rec.refresh_token = ""
-        self._cache.invalidate_actor(rec.actor_id)
+        self._cache.invalidate_session(rec.opaque_token[:24])
         return True
 
     def _client(self) -> httpx.AsyncClient:
