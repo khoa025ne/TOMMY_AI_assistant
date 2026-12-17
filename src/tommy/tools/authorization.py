@@ -10,6 +10,7 @@ from tommy.contracts.common import EntityRef, EntityType, ErrorCode, Role, Verif
 from tommy.contracts.tools import (
     ActionEligibilityCall,
     DefectDetailsCall,
+    DroneMissionsCall,
     FieldResultsCall,
     HandoffCall,
     ListProjectsCall,
@@ -94,6 +95,9 @@ def authorize_call(call: ToolCall, context: VerifiedContext) -> ErrorCode | None
         if role != Role.PM:
             return ErrorCode.FORBIDDEN
         entity = EntityRef(entity_type=EntityType.DEFECT, entity_id=call.arguments.defect_id)
+    elif isinstance(call, DroneMissionsCall):
+        if role != Role.PM:
+            return ErrorCode.FORBIDDEN
     elif isinstance(call, FieldResultsCall):
         entity = EntityRef(entity_type=EntityType.FIELD_TASK, entity_id=call.arguments.task_id)
     elif isinstance(call, RepairStatusCall) and call.arguments.package_id is not None:
@@ -125,6 +129,9 @@ def authorize_call(call: ToolCall, context: VerifiedContext) -> ErrorCode | None
             return ErrorCode.INVALID_REQUEST
     elif isinstance(call, ReportCall) and call.arguments.report_kind == "acceptance":
         if role != Role.SUP:
+            return ErrorCode.FORBIDDEN
+    elif isinstance(call, ReportCall) and call.arguments.report_kind == "coverage":
+        if role != Role.PM:
             return ErrorCode.FORBIDDEN
 
     if entity is not None and not entity_in_scope(entity, context):

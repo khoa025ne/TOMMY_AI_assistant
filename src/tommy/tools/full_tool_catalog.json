@@ -1,0 +1,4476 @@
+{
+  "schema_version": "1.0.0",
+  "be_sha_reference": "9cfadaa06eb9d9be4b5575a1d91d89b9259f0ea9",
+  "total_candidate_gets": 125,
+  "duplicates_removed_from_9cfadaa06": 0,
+  "duplicates_detail": [],
+  "lifecycle_counts": {
+    "ENABLED": 125
+  },
+  "batch_counts": {
+    "batch_0_projects_core": 30,
+    "batch_0_reporting_core": 8,
+    "batch_2_defects_cases": 12,
+    "batch_2_repairs_policies": 21,
+    "batch_1_crew_personnel": 11,
+    "batch_1_survey_drone_flight": 18,
+    "batch_3_geometry_pavement": 16,
+    "batch_4_operations_support": 9
+  },
+  "tools": [
+    {
+      "tool_id": "projects",
+      "live_operation": "projects",
+      "method": "GET",
+      "path": "/api/v1/projects",
+      "rel_path": "/projects",
+      "canonical_path": "/projects",
+      "module": "Projects",
+      "batch_group": "batch_0_projects_core",
+      "domains": [
+        "project"
+      ],
+      "summary": "Danh sách các dự án mà tài khoản hiện tại được phép đọc.",
+      "semantic_description": "Module Projects — GET /projects — Danh sách các dự án mà tài khoản hiện tại được phép đọc. — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "search (query)",
+        "status (query)",
+        "cursor (query)",
+        "limit (query)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "APPROVED_LIVE_CONTRACT",
+      "requires_project_scope": false,
+      "supports_pagination": true,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "overviews",
+      "live_operation": "overviews",
+      "method": "GET",
+      "path": "/api/v1/projects/overviews",
+      "rel_path": "/projects/overviews",
+      "canonical_path": "/projects/overviews",
+      "module": "WebCoordination",
+      "batch_group": "batch_0_projects_core",
+      "domains": [
+        "project"
+      ],
+      "summary": "Thông tin tổng quan nhanh của các dự án được phép đọc.",
+      "semantic_description": "Module WebCoordination — GET /projects/overviews — Thông tin tổng quan nhanh của các dự án được phép đọc. — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "ids (query)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "APPROVED_LIVE_CONTRACT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "items",
+      "live_operation": "items",
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/reports/items",
+      "rel_path": "/projects/{projectId}/reports/items",
+      "canonical_path": "/projects/{param}/reports/items",
+      "module": "Reporting",
+      "batch_group": "batch_0_reporting_core",
+      "domains": [
+        "project",
+        "report"
+      ],
+      "summary": "Danh sách chi tiết từng mục chỉ số báo cáo của dự án có phân trang cursor.",
+      "semantic_description": "Module Reporting — GET /projects/{projectId}/reports/items — Danh sách chi tiết từng mục chỉ số báo cáo của dự án có phân trang cursor. — báo cáo tổng hợp tiến độ lịch sử sự kiện thống kê số liệu | dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "metric (query)",
+        "from (query)",
+        "to (query)",
+        "routeVersionId (query)",
+        "segmentSetId (query)",
+        "segmentIds (query)",
+        "cursor (query)",
+        "pageSize (query)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "APPROVED_LIVE_CONTRACT",
+      "requires_project_scope": true,
+      "supports_pagination": true,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "summary",
+      "live_operation": "summary",
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/reports/summary",
+      "rel_path": "/projects/{projectId}/reports/summary",
+      "canonical_path": "/projects/{param}/reports/summary",
+      "module": "Reporting",
+      "batch_group": "batch_0_reporting_core",
+      "domains": [
+        "project",
+        "report"
+      ],
+      "summary": "Báo cáo tổng hợp chỉ số lỗi mặt đường, sửa chữa, nghiệm thu, độ phủ và khảo sát của dự án.",
+      "semantic_description": "Module Reporting — GET /projects/{projectId}/reports/summary — Báo cáo tổng hợp chỉ số lỗi mặt đường, sửa chữa, nghiệm thu, độ phủ và khảo sát của dự án. — báo cáo tổng hợp tiến độ lịch sử sự kiện thống kê số liệu | dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "from (query)",
+        "to (query)",
+        "routeVersionId (query)",
+        "segmentSetId (query)",
+        "segmentIds (query)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "APPROVED_LIVE_CONTRACT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "APPROVED_13_FIELD_AGGREGATE_ONLY",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "timeline",
+      "live_operation": "timeline",
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/reports/timeline",
+      "rel_path": "/projects/{projectId}/reports/timeline",
+      "canonical_path": "/projects/{param}/reports/timeline",
+      "module": "Reporting",
+      "batch_group": "batch_0_reporting_core",
+      "domains": [
+        "project",
+        "report"
+      ],
+      "summary": "Lịch sử sự kiện và diễn biến tiến độ của dự án có phân trang cursor và trạng thái PARTIAL.",
+      "semantic_description": "Module Reporting — GET /projects/{projectId}/reports/timeline — Lịch sử sự kiện và diễn biến tiến độ của dự án có phân trang cursor và trạng thái PARTIAL. — báo cáo tổng hợp tiến độ lịch sử sự kiện thống kê số liệu | dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "aggregateType (query)",
+        "aggregateId (query)",
+        "from (query)",
+        "to (query)",
+        "cursor (query)",
+        "pageSize (query)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "APPROVED_LIVE_CONTRACT",
+      "requires_project_scope": true,
+      "supports_pagination": true,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "defects",
+      "live_operation": "defects",
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/defects",
+      "rel_path": "/projects/{projectId}/defects",
+      "canonical_path": "/projects/{param}/defects",
+      "module": "Defects",
+      "batch_group": "batch_2_defects_cases",
+      "domains": [
+        "project",
+        "defect"
+      ],
+      "summary": "Danh sách hồ sơ lỗi mặt đường chi tiết của dự án (chỉ dành cho PM).",
+      "semantic_description": "Module Defects — GET /projects/{projectId}/defects — Danh sách hồ sơ lỗi mặt đường chi tiết của dự án (chỉ dành cho PM). — lỗi mặt đường hư hỏng vết nứt ổ gà hồ sơ lỗi | dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "status (query)",
+        "type (query)",
+        "segmentId (query)",
+        "pageSize (query)",
+        "cursor (query)"
+      ],
+      "roles": [
+        "PM"
+      ],
+      "role_source": "APPROVED_LIVE_CONTRACT",
+      "requires_project_scope": true,
+      "supports_pagination": true,
+      "sensitive_fields": [
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "defect",
+      "live_operation": "defect",
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/defects/{defectId}",
+      "rel_path": "/projects/{projectId}/defects/{defectId}",
+      "canonical_path": "/projects/{param}/defects/{param}",
+      "module": "Defects",
+      "batch_group": "batch_2_defects_cases",
+      "domains": [
+        "project",
+        "defect"
+      ],
+      "summary": "Chi tiết một hồ sơ lỗi mặt đường cụ thể (chỉ dành cho PM).",
+      "semantic_description": "Module Defects — GET /projects/{projectId}/defects/{defectId} — Chi tiết một hồ sơ lỗi mặt đường cụ thể (chỉ dành cho PM). — lỗi mặt đường hư hỏng vết nứt ổ gà hồ sơ lỗi | dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "defectId (path*)"
+      ],
+      "roles": [
+        "PM"
+      ],
+      "role_source": "APPROVED_LIVE_CONTRACT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "eligibility",
+      "live_operation": "eligibility",
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/repair-packages/eligibility",
+      "rel_path": "/projects/{projectId}/repair-packages/eligibility",
+      "canonical_path": "/projects/{param}/repair-packages/eligibility",
+      "module": "RepairEligibility",
+      "batch_group": "batch_2_repairs_policies",
+      "domains": [
+        "project",
+        "repair",
+        "defect"
+      ],
+      "summary": "Kiểm tra điều kiện hợp lệ để lập gói sửa chữa cho một lỗi mặt đường.",
+      "semantic_description": "Module RepairEligibility — GET /projects/{projectId}/repair-packages/eligibility — Kiểm tra điều kiện hợp lệ để lập gói sửa chữa cho một lỗi mặt đường. — sửa chữa gói sửa chữa chính sách fast track tiến độ nghiệm thu an toàn | dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "defectId (query*)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "APPROVED_LIVE_CONTRACT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "projectId",
+        "internalUuid"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "APPROVED_LIVE_CONTRACT"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_ai_mock_runs",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/ai-mock-runs",
+      "rel_path": "/projects/{projectId}/ai-mock-runs",
+      "canonical_path": "/projects/{param}/ai-mock-runs",
+      "module": "DiscoveryCollections",
+      "batch_group": "batch_0_projects_core",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module DiscoveryCollections — GET /projects/{projectId}/ai-mock-runs — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "limit (query)",
+        "cursor (query)",
+        "datasetId (query)",
+        "surveyTaskId (query)"
+      ],
+      "roles": [],
+      "role_source": "UNSPECIFIED_IN_OPENAPI",
+      "requires_project_scope": true,
+      "supports_pagination": true,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_ai_mock_runs_by_runid",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/ai-mock-runs/{runId}",
+      "rel_path": "/projects/{projectId}/ai-mock-runs/{runId}",
+      "canonical_path": "/projects/{param}/ai-mock-runs/{param}",
+      "module": "AiMockRuns",
+      "batch_group": "batch_0_projects_core",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module AiMockRuns — GET /projects/{projectId}/ai-mock-runs/{runId} — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "runId (path*)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_ai_mock_runs_by_runid_result",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/ai-mock-runs/{runId}/result",
+      "rel_path": "/projects/{projectId}/ai-mock-runs/{runId}/result",
+      "canonical_path": "/projects/{param}/ai-mock-runs/{param}/result",
+      "module": "AiMockRuns",
+      "batch_group": "batch_0_projects_core",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module AiMockRuns — GET /projects/{projectId}/ai-mock-runs/{runId}/result — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "runId (path*)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_clocks",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/clocks",
+      "rel_path": "/projects/{projectId}/clocks",
+      "canonical_path": "/projects/{param}/clocks",
+      "module": "H6NotificationOperations",
+      "batch_group": "batch_0_projects_core",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module H6NotificationOperations — GET /projects/{projectId}/clocks — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "cursor (query)",
+        "limit (query)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "BE_RESEARCH_9cfadaa06",
+      "requires_project_scope": true,
+      "supports_pagination": true,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_field_inspection_tasks",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/field-inspection-tasks",
+      "rel_path": "/projects/{projectId}/field-inspection-tasks",
+      "canonical_path": "/projects/{param}/field-inspection-tasks",
+      "module": "FieldInspectionWorkflow",
+      "batch_group": "batch_0_projects_core",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module FieldInspectionWorkflow — GET /projects/{projectId}/field-inspection-tasks — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "afterId (query)",
+        "limit (query)",
+        "Idempotency-Key (header)",
+        "If-Match (header)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "BE_RESEARCH_9cfadaa06",
+      "requires_project_scope": true,
+      "supports_pagination": true,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_field_inspection_tasks_by_taskid",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/field-inspection-tasks/{taskId}",
+      "rel_path": "/projects/{projectId}/field-inspection-tasks/{taskId}",
+      "canonical_path": "/projects/{param}/field-inspection-tasks/{param}",
+      "module": "FieldInspectionWorkflow",
+      "batch_group": "batch_0_projects_core",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module FieldInspectionWorkflow — GET /projects/{projectId}/field-inspection-tasks/{taskId} — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "taskId (path*)",
+        "Idempotency-Key (header)",
+        "If-Match (header)"
+      ],
+      "roles": [
+        "PM",
+        "SUP",
+        "CREW"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_field_inspection_tasks_by_taskid_history",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/field-inspection-tasks/{taskId}/history",
+      "rel_path": "/projects/{projectId}/field-inspection-tasks/{taskId}/history",
+      "canonical_path": "/projects/{param}/field-inspection-tasks/{param}/history",
+      "module": "FieldInspectionWorkflow",
+      "batch_group": "batch_0_projects_core",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module FieldInspectionWorkflow — GET /projects/{projectId}/field-inspection-tasks/{taskId}/history — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "taskId (path*)",
+        "Idempotency-Key (header)",
+        "If-Match (header)"
+      ],
+      "roles": [
+        "PM",
+        "SUP",
+        "CREW"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_field_inspection_tasks_by_taskid_start_origin",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/field-inspection-tasks/{taskId}/start-origin",
+      "rel_path": "/projects/{projectId}/field-inspection-tasks/{taskId}/start-origin",
+      "canonical_path": "/projects/{param}/field-inspection-tasks/{param}/start-origin",
+      "module": "FieldInspectionWorkflow",
+      "batch_group": "batch_0_projects_core",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module FieldInspectionWorkflow — GET /projects/{projectId}/field-inspection-tasks/{taskId}/start-origin — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "taskId (path*)",
+        "Idempotency-Key (header)",
+        "If-Match (header)"
+      ],
+      "roles": [
+        "PM",
+        "SUP",
+        "CREW"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_labels",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/labels",
+      "rel_path": "/projects/{projectId}/labels",
+      "canonical_path": "/projects/{param}/labels",
+      "module": "TrainingLabels",
+      "batch_group": "batch_0_projects_core",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module TrainingLabels — GET /projects/{projectId}/labels — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "pageSize (query)",
+        "cursor (query)"
+      ],
+      "roles": [
+        "PM"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": true,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_labels_by_labelid",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/labels/{labelId}",
+      "rel_path": "/projects/{projectId}/labels/{labelId}",
+      "canonical_path": "/projects/{param}/labels/{param}",
+      "module": "TrainingLabels",
+      "batch_group": "batch_0_projects_core",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module TrainingLabels — GET /projects/{projectId}/labels/{labelId} — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "labelId (path*)"
+      ],
+      "roles": [
+        "PM"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_lifecycle",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/lifecycle",
+      "rel_path": "/projects/{projectId}/lifecycle",
+      "canonical_path": "/projects/{param}/lifecycle",
+      "module": "ProjectLifecycle",
+      "batch_group": "batch_0_projects_core",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module ProjectLifecycle — GET /projects/{projectId}/lifecycle — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_offline_artifacts_by_artifactid",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/offline/artifacts/{artifactId}",
+      "rel_path": "/projects/{projectId}/offline/artifacts/{artifactId}",
+      "canonical_path": "/projects/{param}/offline/artifacts/{param}",
+      "module": "OfflineWorkflow",
+      "batch_group": "batch_0_projects_core",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module OfflineWorkflow — GET /projects/{projectId}/offline/artifacts/{artifactId} — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "artifactId (path*)",
+        "If-Match (header)"
+      ],
+      "roles": [
+        "PM",
+        "SUP",
+        "CREW"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_offline_batches_by_batchid",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/offline/batches/{batchId}",
+      "rel_path": "/projects/{projectId}/offline/batches/{batchId}",
+      "canonical_path": "/projects/{param}/offline/batches/{param}",
+      "module": "OfflineWorkflow",
+      "batch_group": "batch_0_projects_core",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module OfflineWorkflow — GET /projects/{projectId}/offline/batches/{batchId} — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "batchId (path*)",
+        "If-Match (header)"
+      ],
+      "roles": [
+        "PM",
+        "SUP",
+        "CREW"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_offline_devices",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/offline/devices",
+      "rel_path": "/projects/{projectId}/offline/devices",
+      "canonical_path": "/projects/{param}/offline/devices",
+      "module": "DiscoveryCollections",
+      "batch_group": "batch_0_projects_core",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module DiscoveryCollections — GET /projects/{projectId}/offline/devices — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "limit (query)",
+        "cursor (query)"
+      ],
+      "roles": [],
+      "role_source": "UNSPECIFIED_IN_OPENAPI",
+      "requires_project_scope": true,
+      "supports_pagination": true,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_offline_devices_by_registrationid",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/offline/devices/{registrationId}",
+      "rel_path": "/projects/{projectId}/offline/devices/{registrationId}",
+      "canonical_path": "/projects/{param}/offline/devices/{param}",
+      "module": "OfflineWorkflow",
+      "batch_group": "batch_0_projects_core",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module OfflineWorkflow — GET /projects/{projectId}/offline/devices/{registrationId} — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "registrationId (path*)",
+        "If-Match (header)"
+      ],
+      "roles": [
+        "PM",
+        "SUP",
+        "CREW"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_offline_grants",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/offline/grants",
+      "rel_path": "/projects/{projectId}/offline/grants",
+      "canonical_path": "/projects/{param}/offline/grants",
+      "module": "DiscoveryCollections",
+      "batch_group": "batch_0_projects_core",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module DiscoveryCollections — GET /projects/{projectId}/offline/grants — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "limit (query)",
+        "cursor (query)"
+      ],
+      "roles": [],
+      "role_source": "UNSPECIFIED_IN_OPENAPI",
+      "requires_project_scope": true,
+      "supports_pagination": true,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_offline_grants_by_grantid",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/offline/grants/{grantId}",
+      "rel_path": "/projects/{projectId}/offline/grants/{grantId}",
+      "canonical_path": "/projects/{param}/offline/grants/{param}",
+      "module": "OfflineWorkflow",
+      "batch_group": "batch_0_projects_core",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module OfflineWorkflow — GET /projects/{projectId}/offline/grants/{grantId} — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "grantId (path*)",
+        "If-Match (header)"
+      ],
+      "roles": [
+        "PM",
+        "SUP",
+        "CREW"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_offline_origins_by_originid",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/offline/origins/{originId}",
+      "rel_path": "/projects/{projectId}/offline/origins/{originId}",
+      "canonical_path": "/projects/{param}/offline/origins/{param}",
+      "module": "OfflineWorkflow",
+      "batch_group": "batch_0_projects_core",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module OfflineWorkflow — GET /projects/{projectId}/offline/origins/{originId} — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "originId (path*)",
+        "If-Match (header)"
+      ],
+      "roles": [
+        "PM",
+        "SUP",
+        "CREW"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_offline_packages",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/offline/packages",
+      "rel_path": "/projects/{projectId}/offline/packages",
+      "canonical_path": "/projects/{param}/offline/packages",
+      "module": "DiscoveryCollections",
+      "batch_group": "batch_0_projects_core",
+      "domains": [
+        "project",
+        "repair"
+      ],
+      "summary": "",
+      "semantic_description": "Module DiscoveryCollections — GET /projects/{projectId}/offline/packages — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "limit (query)",
+        "cursor (query)"
+      ],
+      "roles": [],
+      "role_source": "UNSPECIFIED_IN_OPENAPI",
+      "requires_project_scope": true,
+      "supports_pagination": true,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_offline_packages_by_packageid",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/offline/packages/{packageId}",
+      "rel_path": "/projects/{projectId}/offline/packages/{packageId}",
+      "canonical_path": "/projects/{param}/offline/packages/{param}",
+      "module": "OfflineWorkflow",
+      "batch_group": "batch_0_projects_core",
+      "domains": [
+        "project",
+        "repair"
+      ],
+      "summary": "",
+      "semantic_description": "Module OfflineWorkflow — GET /projects/{projectId}/offline/packages/{packageId} — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "packageId (path*)",
+        "If-Match (header)"
+      ],
+      "roles": [
+        "PM",
+        "SUP",
+        "CREW"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_offline_snapshots_by_snapshotid",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/offline/snapshots/{snapshotId}",
+      "rel_path": "/projects/{projectId}/offline/snapshots/{snapshotId}",
+      "canonical_path": "/projects/{param}/offline/snapshots/{param}",
+      "module": "OfflineWorkflow",
+      "batch_group": "batch_0_projects_core",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module OfflineWorkflow — GET /projects/{projectId}/offline/snapshots/{snapshotId} — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "snapshotId (path*)",
+        "If-Match (header)"
+      ],
+      "roles": [
+        "PM",
+        "SUP",
+        "CREW"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_processing_jobs",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/processing-jobs",
+      "rel_path": "/projects/{projectId}/processing-jobs",
+      "canonical_path": "/projects/{param}/processing-jobs",
+      "module": "DiscoveryCollections",
+      "batch_group": "batch_0_projects_core",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module DiscoveryCollections — GET /projects/{projectId}/processing-jobs — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "limit (query)",
+        "cursor (query)"
+      ],
+      "roles": [],
+      "role_source": "UNSPECIFIED_IN_OPENAPI",
+      "requires_project_scope": true,
+      "supports_pagination": true,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_receiving_requests",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/receiving-requests",
+      "rel_path": "/projects/{projectId}/receiving-requests",
+      "canonical_path": "/projects/{param}/receiving-requests",
+      "module": "BusinessDuty",
+      "batch_group": "batch_0_projects_core",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module BusinessDuty — GET /projects/{projectId}/receiving-requests — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "scopeId (query)",
+        "after (query)",
+        "limit (query)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": true,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_receiving_requests_by_requestid",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/receiving-requests/{requestId}",
+      "rel_path": "/projects/{projectId}/receiving-requests/{requestId}",
+      "canonical_path": "/projects/{param}/receiving-requests/{param}",
+      "module": "BusinessDuty",
+      "batch_group": "batch_0_projects_core",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module BusinessDuty — GET /projects/{projectId}/receiving-requests/{requestId} — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "requestId (path*)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_retention_evaluations",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/retention/evaluations",
+      "rel_path": "/projects/{projectId}/retention/evaluations",
+      "canonical_path": "/projects/{param}/retention/evaluations",
+      "module": "DiscoveryCollections",
+      "batch_group": "batch_0_projects_core",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module DiscoveryCollections — GET /projects/{projectId}/retention/evaluations — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "limit (query)",
+        "cursor (query)"
+      ],
+      "roles": [],
+      "role_source": "UNSPECIFIED_IN_OPENAPI",
+      "requires_project_scope": true,
+      "supports_pagination": true,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_retention_evaluations_by_id",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/retention/evaluations/{id}",
+      "rel_path": "/projects/{projectId}/retention/evaluations/{id}",
+      "canonical_path": "/projects/{param}/retention/evaluations/{param}",
+      "module": "Retention",
+      "batch_group": "batch_0_projects_core",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module Retention — GET /projects/{projectId}/retention/evaluations/{id} — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "id (path*)",
+        "cursor (query)",
+        "pageSize (query)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": true,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_verification_inbox",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/verification-inbox",
+      "rel_path": "/projects/{projectId}/verification-inbox",
+      "canonical_path": "/projects/{param}/verification-inbox",
+      "module": "RC4.1_9cfadaa06 (get_pending_tasks)",
+      "batch_group": "batch_0_projects_core",
+      "domains": [
+        "crew_personnel",
+        "project"
+      ],
+      "summary": "ROLE_REVIEW_REQUIRED",
+      "semantic_description": "Module RC4.1_9cfadaa06 (get_pending_tasks) — GET /projects/{projectId}/verification-inbox — ROLE_REVIEW_REQUIRED — dự án danh sách dự án tổng quan dự án",
+      "parameters": [],
+      "roles": [],
+      "role_source": "BE_RESEARCH_9cfadaa06",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "accountId",
+        "email",
+        "fullName",
+        "internalUuid",
+        "phone",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_NO_PII_EGRESS",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "BE_RESEARCH_9cfadaa06_ONLY"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_weekly_digests_by_digestid",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/weekly-digests/{digestId}",
+      "rel_path": "/projects/{projectId}/weekly-digests/{digestId}",
+      "canonical_path": "/projects/{param}/weekly-digests/{param}",
+      "module": "H6NotificationOperations",
+      "batch_group": "batch_0_projects_core",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module H6NotificationOperations — GET /projects/{projectId}/weekly-digests/{digestId} — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "digestId (path*)"
+      ],
+      "roles": [],
+      "role_source": "UNSPECIFIED_IN_OPENAPI",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_cases_by_caseid_reports",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/cases/{caseId}/reports",
+      "rel_path": "/cases/{caseId}/reports",
+      "canonical_path": "/cases/{param}/reports",
+      "module": "CaseReportDetails",
+      "batch_group": "batch_0_reporting_core",
+      "domains": [
+        "defect",
+        "report"
+      ],
+      "summary": "",
+      "semantic_description": "Module CaseReportDetails — GET /cases/{caseId}/reports — lỗi mặt đường hư hỏng vết nứt ổ gà hồ sơ lỗi | báo cáo tổng hợp tiến độ lịch sử sự kiện thống kê số liệu",
+      "parameters": [
+        "caseId (path*)",
+        "limit (query)",
+        "cursor (query)"
+      ],
+      "roles": [
+        "PM",
+        "SUP",
+        "REPORTER"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": false,
+      "supports_pagination": true,
+      "sensitive_fields": [
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_cases_by_caseid_reports_by_reportid_evidence_by_evidenceid_content",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/cases/{caseId}/reports/{reportId}/evidence/{evidenceId}/content",
+      "rel_path": "/cases/{caseId}/reports/{reportId}/evidence/{evidenceId}/content",
+      "canonical_path": "/cases/{param}/reports/{param}/evidence/{param}/content",
+      "module": "CaseReportDetails",
+      "batch_group": "batch_0_reporting_core",
+      "domains": [
+        "defect",
+        "report"
+      ],
+      "summary": "",
+      "semantic_description": "Module CaseReportDetails — GET /cases/{caseId}/reports/{reportId}/evidence/{evidenceId}/content — lỗi mặt đường hư hỏng vết nứt ổ gà hồ sơ lỗi | báo cáo tổng hợp tiến độ lịch sử sự kiện thống kê số liệu",
+      "parameters": [
+        "caseId (path*)",
+        "reportId (path*)",
+        "evidenceId (path*)"
+      ],
+      "roles": [],
+      "role_source": "UNSPECIFIED_IN_OPENAPI",
+      "requires_project_scope": false,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_defect_statistics",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/defect-statistics",
+      "rel_path": "/projects/{projectId}/defect-statistics",
+      "canonical_path": "/projects/{param}/defect-statistics",
+      "module": "DefectStatistics",
+      "batch_group": "batch_0_reporting_core",
+      "domains": [
+        "project",
+        "defect"
+      ],
+      "summary": "",
+      "semantic_description": "Module DefectStatistics — GET /projects/{projectId}/defect-statistics — lỗi mặt đường hư hỏng vết nứt ổ gà hồ sơ lỗi | dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "routeVersionId (query)",
+        "segmentSetId (query)",
+        "segmentIds (query)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_reports",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/reports",
+      "rel_path": "/reports",
+      "canonical_path": "/reports",
+      "module": "Reports",
+      "batch_group": "batch_0_reporting_core",
+      "domains": [
+        "report"
+      ],
+      "summary": "",
+      "semantic_description": "Module Reports — GET /reports — báo cáo tổng hợp tiến độ lịch sử sự kiện thống kê số liệu",
+      "parameters": [
+        "pageSize (query)",
+        "cursor (query)"
+      ],
+      "roles": [
+        "PM",
+        "REPORTER"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": false,
+      "supports_pagination": true,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_reports_by_reportid",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/reports/{reportId}",
+      "rel_path": "/reports/{reportId}",
+      "canonical_path": "/reports/{param}",
+      "module": "Reports",
+      "batch_group": "batch_0_reporting_core",
+      "domains": [
+        "report"
+      ],
+      "summary": "",
+      "semantic_description": "Module Reports — GET /reports/{reportId} — báo cáo tổng hợp tiến độ lịch sử sự kiện thống kê số liệu",
+      "parameters": [
+        "reportId (path*)"
+      ],
+      "roles": [
+        "PM",
+        "REPORTER"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": false,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_crew_tasks",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/crew-tasks",
+      "rel_path": "/projects/{projectId}/crew-tasks",
+      "canonical_path": "/projects/{param}/crew-tasks",
+      "module": "RC4.1_9cfadaa06 (get_pending_tasks)",
+      "batch_group": "batch_1_crew_personnel",
+      "domains": [
+        "crew_personnel",
+        "project"
+      ],
+      "summary": "SOURCE_REVIEW",
+      "semantic_description": "Danh sách nhiệm vụ đội thi công, phân công crew sửa chữa trong dự án (crew tasks, repair assignments). Module RC4.1_9cfadaa06 (get_pending_tasks) — GET /projects/{projectId}/crew-tasks — SOURCE_REVIEW — nhân sự crew thành viên đội thi công người được phân công phụ trách dự án | dự án danh sách dự án tổng quan dự án",
+      "parameters": [],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "BE_RESEARCH_9cfadaa06",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "accountId",
+        "email",
+        "fullName",
+        "internalUuid",
+        "phone",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_NO_PII_EGRESS",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "BE_RESEARCH_9cfadaa06_ONLY"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_crew_tasks_by_taskid",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/crew-tasks/{taskId}",
+      "rel_path": "/projects/{projectId}/crew-tasks/{taskId}",
+      "canonical_path": "/projects/{param}/crew-tasks/{param}",
+      "module": "RC4.1_9cfadaa06 (get_field_results)",
+      "batch_group": "batch_1_crew_personnel",
+      "domains": [
+        "crew_personnel",
+        "project"
+      ],
+      "summary": "SOURCE_REVIEW",
+      "semantic_description": "Module RC4.1_9cfadaa06 (get_field_results) — GET /projects/{projectId}/crew-tasks/{taskId} — SOURCE_REVIEW — nhân sự crew thành viên đội thi công người được phân công phụ trách dự án | dự án danh sách dự án tổng quan dự án",
+      "parameters": [],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "BE_RESEARCH_9cfadaa06",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "accountId",
+        "email",
+        "fullName",
+        "internalUuid",
+        "phone",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_NO_PII_EGRESS",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "BE_RESEARCH_9cfadaa06_ONLY"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_crew_tasks_by_taskid_evidence_by_fileid",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/crew-tasks/{taskId}/evidence/{fileId}",
+      "rel_path": "/projects/{projectId}/crew-tasks/{taskId}/evidence/{fileId}",
+      "canonical_path": "/projects/{param}/crew-tasks/{param}/evidence/{param}",
+      "module": "RC4.1_9cfadaa06 (get_field_results)",
+      "batch_group": "batch_1_crew_personnel",
+      "domains": [
+        "crew_personnel",
+        "project"
+      ],
+      "summary": "SOURCE_REVIEW",
+      "semantic_description": "Module RC4.1_9cfadaa06 (get_field_results) — GET /projects/{projectId}/crew-tasks/{taskId}/evidence/{fileId} — SOURCE_REVIEW — nhân sự crew thành viên đội thi công người được phân công phụ trách dự án | dự án danh sách dự án tổng quan dự án",
+      "parameters": [],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "BE_RESEARCH_9cfadaa06",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "accountId",
+        "email",
+        "fullName",
+        "internalUuid",
+        "phone",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_NO_PII_EGRESS",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "BE_RESEARCH_9cfadaa06_ONLY"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_member_contacts",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/member-contacts",
+      "rel_path": "/projects/{projectId}/member-contacts",
+      "canonical_path": "/projects/{param}/member-contacts",
+      "module": "WebCoordination",
+      "batch_group": "batch_1_crew_personnel",
+      "domains": [
+        "crew_personnel",
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Danh bạ liên hệ thành viên, nhân sự dự án (member contacts, phone, email). Module WebCoordination — GET /projects/{projectId}/member-contacts — nhân sự crew thành viên đội thi công người được phân công phụ trách dự án | thông tin liên hệ thành viên dự án | dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "limit (query)",
+        "cursor (query)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": true,
+      "sensitive_fields": [
+        "accountId",
+        "email",
+        "fullName",
+        "internalUuid",
+        "phone",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_NO_PII_EGRESS",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_members",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/members",
+      "rel_path": "/projects/{projectId}/members",
+      "canonical_path": "/projects/{param}/members",
+      "module": "StaffDirectory",
+      "batch_group": "batch_1_crew_personnel",
+      "domains": [
+        "crew_personnel",
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Danh sách nhân sự, thành viên tham gia dự án, số lượng nhân sự trong dự án (project members, personnel count, staff). Module StaffDirectory — GET /projects/{projectId}/members — nhân sự crew thành viên đội thi công người được phân công phụ trách dự án | dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "search (query)",
+        "role (query)",
+        "status (query)",
+        "includeHistory (query)",
+        "limit (query)",
+        "cursor (query)"
+      ],
+      "roles": [],
+      "role_source": "UNSPECIFIED_IN_OPENAPI",
+      "requires_project_scope": true,
+      "supports_pagination": true,
+      "sensitive_fields": [
+        "accountId",
+        "email",
+        "fullName",
+        "internalUuid",
+        "phone",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_NO_PII_EGRESS",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_members_eligible",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/members/eligible",
+      "rel_path": "/projects/{projectId}/members/eligible",
+      "canonical_path": "/projects/{param}/members/eligible",
+      "module": "StaffDirectory",
+      "batch_group": "batch_1_crew_personnel",
+      "domains": [
+        "crew_personnel",
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Danh sách nhân sự đủ điều kiện phân công vào dự án (eligible members). Module StaffDirectory — GET /projects/{projectId}/members/eligible — nhân sự crew thành viên đội thi công người được phân công phụ trách dự án | dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "search (query)",
+        "role (query)",
+        "limit (query)",
+        "cursor (query)"
+      ],
+      "roles": [],
+      "role_source": "UNSPECIFIED_IN_OPENAPI",
+      "requires_project_scope": true,
+      "supports_pagination": true,
+      "sensitive_fields": [
+        "accountId",
+        "email",
+        "fullName",
+        "internalUuid",
+        "phone",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_NO_PII_EGRESS",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_primary_project_manager",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/primary-project-manager",
+      "rel_path": "/projects/{projectId}/primary-project-manager",
+      "canonical_path": "/projects/{param}/primary-project-manager",
+      "module": "StaffDirectory",
+      "batch_group": "batch_1_crew_personnel",
+      "domains": [
+        "crew_personnel",
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module StaffDirectory — GET /projects/{projectId}/primary-project-manager — nhân sự crew thành viên đội thi công người được phân công phụ trách dự án | quản lý dự án chính PM phụ trách | dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)"
+      ],
+      "roles": [],
+      "role_source": "UNSPECIFIED_IN_OPENAPI",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "accountId",
+        "email",
+        "fullName",
+        "internalUuid",
+        "phone",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_NO_PII_EGRESS",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_task_assignees",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/task-assignees",
+      "rel_path": "/projects/{projectId}/task-assignees",
+      "canonical_path": "/projects/{param}/task-assignees",
+      "module": "WebCoordination",
+      "batch_group": "batch_1_crew_personnel",
+      "domains": [
+        "crew_personnel",
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module WebCoordination — GET /projects/{projectId}/task-assignees — nhân sự crew thành viên đội thi công người được phân công phụ trách dự án | dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "taskIds (query)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "accountId",
+        "email",
+        "fullName",
+        "internalUuid",
+        "phone",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_NO_PII_EGRESS",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_users",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/users",
+      "rel_path": "/users",
+      "canonical_path": "/users",
+      "module": "StaffDirectory",
+      "batch_group": "batch_1_crew_personnel",
+      "domains": [
+        "crew_personnel"
+      ],
+      "summary": "",
+      "semantic_description": "Danh sách người dùng, tài khoản nhân sự toàn hệ thống RoadGuard (users, accounts). Module StaffDirectory — GET /users — nhân sự crew thành viên đội thi công người được phân công phụ trách dự án",
+      "parameters": [
+        "search (query)",
+        "role (query)",
+        "status (query)",
+        "limit (query)",
+        "cursor (query)"
+      ],
+      "roles": [],
+      "role_source": "UNSPECIFIED_IN_OPENAPI",
+      "requires_project_scope": false,
+      "supports_pagination": true,
+      "sensitive_fields": [
+        "accountId",
+        "email",
+        "fullName",
+        "internalUuid",
+        "phone",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_NO_PII_EGRESS",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_users_by_userid",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/users/{userId}",
+      "rel_path": "/users/{userId}",
+      "canonical_path": "/users/{param}",
+      "module": "Users",
+      "batch_group": "batch_1_crew_personnel",
+      "domains": [
+        "crew_personnel"
+      ],
+      "summary": "",
+      "semantic_description": "Module Users — GET /users/{userId}",
+      "parameters": [
+        "userId (path*)"
+      ],
+      "roles": [
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": false,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "accountId",
+        "email",
+        "fullName",
+        "internalUuid",
+        "phone",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_NO_PII_EGRESS",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_users_by_userid_organization",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/users/{userId}/organization",
+      "rel_path": "/users/{userId}/organization",
+      "canonical_path": "/users/{param}/organization",
+      "module": "WebCoordination",
+      "batch_group": "batch_1_crew_personnel",
+      "domains": [
+        "crew_personnel"
+      ],
+      "summary": "",
+      "semantic_description": "Module WebCoordination — GET /users/{userId}/organization",
+      "parameters": [
+        "userId (path*)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": false,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "accountId",
+        "email",
+        "fullName",
+        "internalUuid",
+        "phone",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_NO_PII_EGRESS",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_datasets_by_datasetid_coverage",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/datasets/{datasetId}/coverage",
+      "rel_path": "/datasets/{datasetId}/coverage",
+      "canonical_path": "/datasets/{param}/coverage",
+      "module": "SurveyV",
+      "batch_group": "batch_1_survey_drone_flight",
+      "domains": [
+        "drone_flight"
+      ],
+      "summary": "",
+      "semantic_description": "Module SurveyV — GET /datasets/{datasetId}/coverage — khảo sát chuyến bay drone phân công đi bay kế hoạch bay nhiệm vụ bay | độ phủ khảo sát mặt đường baseline coverage",
+      "parameters": [
+        "datasetId (path*)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "BE_RESEARCH_9cfadaa06",
+      "requires_project_scope": false,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_datasets_by_id",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/datasets/{id}",
+      "rel_path": "/datasets/{id}",
+      "canonical_path": "/datasets/{param}",
+      "module": "SurveyV",
+      "batch_group": "batch_1_survey_drone_flight",
+      "domains": [
+        "drone_flight"
+      ],
+      "summary": "",
+      "semantic_description": "Module SurveyV — GET /datasets/{id} — khảo sát chuyến bay drone phân công đi bay kế hoạch bay nhiệm vụ bay",
+      "parameters": [
+        "id (path*)"
+      ],
+      "roles": [
+        "PM",
+        "SUP",
+        "OP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": false,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_datasets_by_id_assessments_by_assessmentid",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/datasets/{id}/assessments/{assessmentId}",
+      "rel_path": "/datasets/{id}/assessments/{assessmentId}",
+      "canonical_path": "/datasets/{param}/assessments/{param}",
+      "module": "SurveyAssessments",
+      "batch_group": "batch_1_survey_drone_flight",
+      "domains": [
+        "drone_flight"
+      ],
+      "summary": "",
+      "semantic_description": "Module SurveyAssessments — GET /datasets/{id}/assessments/{assessmentId} — khảo sát chuyến bay drone phân công đi bay kế hoạch bay nhiệm vụ bay",
+      "parameters": [
+        "id (path*)",
+        "assessmentId (path*)"
+      ],
+      "roles": [
+        "PM",
+        "SUP",
+        "OP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": false,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_baseline_selections",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/baseline-selections",
+      "rel_path": "/projects/{projectId}/baseline-selections",
+      "canonical_path": "/projects/{param}/baseline-selections",
+      "module": "SurveyAssessments",
+      "batch_group": "batch_1_survey_drone_flight",
+      "domains": [
+        "drone_flight",
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module SurveyAssessments — GET /projects/{projectId}/baseline-selections — khảo sát chuyến bay drone phân công đi bay kế hoạch bay nhiệm vụ bay | dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "segmentSetId (query)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_baseline_selections_by_id",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/baseline-selections/{id}",
+      "rel_path": "/projects/{projectId}/baseline-selections/{id}",
+      "canonical_path": "/projects/{param}/baseline-selections/{param}",
+      "module": "SurveyAssessments",
+      "batch_group": "batch_1_survey_drone_flight",
+      "domains": [
+        "drone_flight",
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module SurveyAssessments — GET /projects/{projectId}/baseline-selections/{id} — khảo sát chuyến bay drone phân công đi bay kế hoạch bay nhiệm vụ bay | dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "id (path*)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_drone_missions",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/drone-missions",
+      "rel_path": "/projects/{projectId}/drone-missions",
+      "canonical_path": "/projects/{param}/drone-missions",
+      "module": "RC4.1_9cfadaa06 (get_drone_missions)",
+      "batch_group": "batch_1_survey_drone_flight",
+      "domains": [
+        "drone_flight",
+        "project"
+      ],
+      "summary": "SOURCE_REVIEW",
+      "semantic_description": "Danh sách chuyến bay drone, nhiệm vụ bay khảo sát trong dự án (drone missions, flights). Module RC4.1_9cfadaa06 (get_drone_missions) — GET /projects/{projectId}/drone-missions — SOURCE_REVIEW — khảo sát chuyến bay drone phân công đi bay kế hoạch bay nhiệm vụ bay | dự án danh sách dự án tổng quan dự án",
+      "parameters": [],
+      "roles": [
+        "PM"
+      ],
+      "role_source": "BE_RESEARCH_9cfadaa06",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "BE_RESEARCH_9cfadaa06_ONLY"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_drone_missions_by_missionid",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/drone-missions/{missionId}",
+      "rel_path": "/projects/{projectId}/drone-missions/{missionId}",
+      "canonical_path": "/projects/{param}/drone-missions/{param}",
+      "module": "RC4.1_9cfadaa06 (get_drone_missions)",
+      "batch_group": "batch_1_survey_drone_flight",
+      "domains": [
+        "drone_flight",
+        "project"
+      ],
+      "summary": "SOURCE_REVIEW",
+      "semantic_description": "Module RC4.1_9cfadaa06 (get_drone_missions) — GET /projects/{projectId}/drone-missions/{missionId} — SOURCE_REVIEW — khảo sát chuyến bay drone phân công đi bay kế hoạch bay nhiệm vụ bay | dự án danh sách dự án tổng quan dự án",
+      "parameters": [],
+      "roles": [
+        "PM"
+      ],
+      "role_source": "BE_RESEARCH_9cfadaa06",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "BE_RESEARCH_9cfadaa06_ONLY"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_field_inspection_tasks_by_taskid_submissions_b",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/field-inspection-tasks/{taskId}/submissions/{submissionId}",
+      "rel_path": "/projects/{projectId}/field-inspection-tasks/{taskId}/submissions/{submissionId}",
+      "canonical_path": "/projects/{param}/field-inspection-tasks/{param}/submissions/{param}",
+      "module": "FieldInspectionWorkflow",
+      "batch_group": "batch_1_survey_drone_flight",
+      "domains": [
+        "drone_flight",
+        "project",
+        "repair"
+      ],
+      "summary": "",
+      "semantic_description": "Module FieldInspectionWorkflow — GET /projects/{projectId}/field-inspection-tasks/{taskId}/submissions/{submissionId} — khảo sát chuyến bay drone phân công đi bay kế hoạch bay nhiệm vụ bay | dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "taskId (path*)",
+        "submissionId (path*)",
+        "Idempotency-Key (header)",
+        "If-Match (header)"
+      ],
+      "roles": [
+        "PM",
+        "SUP",
+        "CREW"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_handover_documents",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/handover-documents",
+      "rel_path": "/projects/{projectId}/handover-documents",
+      "canonical_path": "/projects/{param}/handover-documents",
+      "module": "RoadCoverage",
+      "batch_group": "batch_1_survey_drone_flight",
+      "domains": [
+        "drone_flight",
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module RoadCoverage — GET /projects/{projectId}/handover-documents — độ phủ khảo sát mặt đường baseline coverage | dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)"
+      ],
+      "roles": [
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_repair_packages_submissions",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/repair-packages/submissions",
+      "rel_path": "/projects/{projectId}/repair-packages/submissions",
+      "canonical_path": "/projects/{param}/repair-packages/submissions",
+      "module": "RC4.1_9cfadaa06 (get_repair_status)",
+      "batch_group": "batch_1_survey_drone_flight",
+      "domains": [
+        "drone_flight",
+        "project",
+        "repair"
+      ],
+      "summary": "SOURCE_REVIEW",
+      "semantic_description": "Module RC4.1_9cfadaa06 (get_repair_status) — GET /projects/{projectId}/repair-packages/submissions — SOURCE_REVIEW — khảo sát chuyến bay drone phân công đi bay kế hoạch bay nhiệm vụ bay | sửa chữa gói sửa chữa chính sách fast track tiến độ nghiệm thu an toàn | dự án danh sách dự án tổng quan dự án",
+      "parameters": [],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "BE_RESEARCH_9cfadaa06",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "BE_RESEARCH_9cfadaa06_ONLY"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_road_coverage",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/road-coverage",
+      "rel_path": "/projects/{projectId}/road-coverage",
+      "canonical_path": "/projects/{param}/road-coverage",
+      "module": "RoadCoverage",
+      "batch_group": "batch_1_survey_drone_flight",
+      "domains": [
+        "drone_flight",
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module RoadCoverage — GET /projects/{projectId}/road-coverage — độ phủ khảo sát mặt đường baseline coverage | dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_road_geometry_submission",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/road-geometry-submission",
+      "rel_path": "/projects/{projectId}/road-geometry-submission",
+      "canonical_path": "/projects/{param}/road-geometry-submission",
+      "module": "GeometryWorkflow",
+      "batch_group": "batch_1_survey_drone_flight",
+      "domains": [
+        "drone_flight",
+        "project",
+        "repair"
+      ],
+      "summary": "",
+      "semantic_description": "Module GeometryWorkflow — GET /projects/{projectId}/road-geometry-submission — khảo sát chuyến bay drone phân công đi bay kế hoạch bay nhiệm vụ bay | dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_survey_plans",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/survey-plans",
+      "rel_path": "/projects/{projectId}/survey-plans",
+      "canonical_path": "/projects/{param}/survey-plans",
+      "module": "DiscoveryCollections",
+      "batch_group": "batch_1_survey_drone_flight",
+      "domains": [
+        "drone_flight",
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Danh sách kế hoạch khảo sát, lịch bay khảo sát dự án (survey plans, schedule). Module DiscoveryCollections — GET /projects/{projectId}/survey-plans — khảo sát chuyến bay drone phân công đi bay kế hoạch bay nhiệm vụ bay | dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "limit (query)",
+        "cursor (query)"
+      ],
+      "roles": [],
+      "role_source": "UNSPECIFIED_IN_OPENAPI",
+      "requires_project_scope": true,
+      "supports_pagination": true,
+      "sensitive_fields": [
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_survey_tasks",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/survey-tasks",
+      "rel_path": "/projects/{projectId}/survey-tasks",
+      "canonical_path": "/projects/{param}/survey-tasks",
+      "module": "DiscoveryCollections",
+      "batch_group": "batch_1_survey_drone_flight",
+      "domains": [
+        "drone_flight",
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Danh sách nhiệm vụ khảo sát, phân công người bay drone trong dự án (survey tasks, flight assignments). Module DiscoveryCollections — GET /projects/{projectId}/survey-tasks — khảo sát chuyến bay drone phân công đi bay kế hoạch bay nhiệm vụ bay | dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "limit (query)",
+        "cursor (query)"
+      ],
+      "roles": [],
+      "role_source": "UNSPECIFIED_IN_OPENAPI",
+      "requires_project_scope": true,
+      "supports_pagination": true,
+      "sensitive_fields": [
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_survey_plans_by_id",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/survey-plans/{id}",
+      "rel_path": "/survey-plans/{id}",
+      "canonical_path": "/survey-plans/{param}",
+      "module": "SurveyV",
+      "batch_group": "batch_1_survey_drone_flight",
+      "domains": [
+        "drone_flight"
+      ],
+      "summary": "",
+      "semantic_description": "Module SurveyV — GET /survey-plans/{id} — khảo sát chuyến bay drone phân công đi bay kế hoạch bay nhiệm vụ bay",
+      "parameters": [
+        "id (path*)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": false,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_survey_tasks_by_id_work_package",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/survey-tasks/{id}/work-package",
+      "rel_path": "/survey-tasks/{id}/work-package",
+      "canonical_path": "/survey-tasks/{param}/work-package",
+      "module": "SurveyV",
+      "batch_group": "batch_1_survey_drone_flight",
+      "domains": [
+        "drone_flight",
+        "repair"
+      ],
+      "summary": "",
+      "semantic_description": "Module SurveyV — GET /survey-tasks/{id}/work-package — khảo sát chuyến bay drone phân công đi bay kế hoạch bay nhiệm vụ bay",
+      "parameters": [
+        "id (path*)"
+      ],
+      "roles": [
+        "PM",
+        "SUP",
+        "OP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": false,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_survey_tasks_by_taskid",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/survey-tasks/{taskId}",
+      "rel_path": "/survey-tasks/{taskId}",
+      "canonical_path": "/survey-tasks/{param}",
+      "module": "SurveyV",
+      "batch_group": "batch_1_survey_drone_flight",
+      "domains": [
+        "drone_flight"
+      ],
+      "summary": "",
+      "semantic_description": "Module SurveyV — GET /survey-tasks/{taskId} — khảo sát chuyến bay drone phân công đi bay kế hoạch bay nhiệm vụ bay",
+      "parameters": [
+        "taskId (path*)"
+      ],
+      "roles": [
+        "PM",
+        "SUP",
+        "OP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": false,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_survey_tasks_by_taskid_datasets",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/survey-tasks/{taskId}/datasets",
+      "rel_path": "/survey-tasks/{taskId}/datasets",
+      "canonical_path": "/survey-tasks/{param}/datasets",
+      "module": "SurveyV",
+      "batch_group": "batch_1_survey_drone_flight",
+      "domains": [
+        "drone_flight"
+      ],
+      "summary": "",
+      "semantic_description": "Module SurveyV — GET /survey-tasks/{taskId}/datasets — khảo sát chuyến bay drone phân công đi bay kế hoạch bay nhiệm vụ bay",
+      "parameters": [
+        "taskId (path*)",
+        "limit (query)",
+        "cursor (query)"
+      ],
+      "roles": [],
+      "role_source": "UNSPECIFIED_IN_OPENAPI",
+      "requires_project_scope": false,
+      "supports_pagination": true,
+      "sensitive_fields": [
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_cases",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/cases",
+      "rel_path": "/cases",
+      "canonical_path": "/cases",
+      "module": "Cases",
+      "batch_group": "batch_2_defects_cases",
+      "domains": [
+        "defect"
+      ],
+      "summary": "",
+      "semantic_description": "Module Cases — GET /cases — lỗi mặt đường hư hỏng vết nứt ổ gà hồ sơ lỗi",
+      "parameters": [
+        "projectId (query)",
+        "status (query)",
+        "pageSize (query)",
+        "cursor (query)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": false,
+      "supports_pagination": true,
+      "sensitive_fields": [
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_cases_by_caseid",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/cases/{caseId}",
+      "rel_path": "/cases/{caseId}",
+      "canonical_path": "/cases/{param}",
+      "module": "Cases",
+      "batch_group": "batch_2_defects_cases",
+      "domains": [
+        "defect"
+      ],
+      "summary": "",
+      "semantic_description": "Module Cases — GET /cases/{caseId} — lỗi mặt đường hư hỏng vết nứt ổ gà hồ sơ lỗi",
+      "parameters": [
+        "caseId (path*)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": false,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_cases_by_caseid_verification",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/cases/{caseId}/verification",
+      "rel_path": "/cases/{caseId}/verification",
+      "canonical_path": "/cases/{param}/verification",
+      "module": "RC4.1_9cfadaa06 (get_defect_details)",
+      "batch_group": "batch_2_defects_cases",
+      "domains": [
+        "crew_personnel",
+        "defect"
+      ],
+      "summary": "ROLE_REVIEW_REQUIRED",
+      "semantic_description": "Module RC4.1_9cfadaa06 (get_defect_details) — GET /cases/{caseId}/verification — ROLE_REVIEW_REQUIRED — lỗi mặt đường hư hỏng vết nứt ổ gà hồ sơ lỗi",
+      "parameters": [],
+      "roles": [],
+      "role_source": "BE_RESEARCH_9cfadaa06",
+      "requires_project_scope": false,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "accountId",
+        "email",
+        "fullName",
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "phone",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_NO_PII_EGRESS",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "BE_RESEARCH_9cfadaa06_ONLY"
+    },
+    {
+      "tool_id": "get_catalog_defect_types",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/catalog/defect-types",
+      "rel_path": "/catalog/defect-types",
+      "canonical_path": "/catalog/defect-types",
+      "module": "DefectTypes",
+      "batch_group": "batch_2_defects_cases",
+      "domains": [
+        "defect"
+      ],
+      "summary": "",
+      "semantic_description": "Module DefectTypes — GET /catalog/defect-types — lỗi mặt đường hư hỏng vết nứt ổ gà hồ sơ lỗi",
+      "parameters": [],
+      "roles": [],
+      "role_source": "UNSPECIFIED_IN_OPENAPI",
+      "requires_project_scope": false,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_catalog_defect_types_admin",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/catalog/defect-types/admin",
+      "rel_path": "/catalog/defect-types/admin",
+      "canonical_path": "/catalog/defect-types/admin",
+      "module": "DefectTypeAdministration",
+      "batch_group": "batch_2_defects_cases",
+      "domains": [
+        "defect"
+      ],
+      "summary": "",
+      "semantic_description": "Module DefectTypeAdministration — GET /catalog/defect-types/admin — lỗi mặt đường hư hỏng vết nứt ổ gà hồ sơ lỗi",
+      "parameters": [],
+      "roles": [],
+      "role_source": "UNSPECIFIED_IN_OPENAPI",
+      "requires_project_scope": false,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_ai_candidates",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/ai-candidates",
+      "rel_path": "/projects/{projectId}/ai-candidates",
+      "canonical_path": "/projects/{param}/ai-candidates",
+      "module": "RC4.1_9cfadaa06 (get_defect_details)",
+      "batch_group": "batch_2_defects_cases",
+      "domains": [
+        "crew_personnel",
+        "project",
+        "defect"
+      ],
+      "summary": "ROLE_REVIEW_REQUIRED",
+      "semantic_description": "Module RC4.1_9cfadaa06 (get_defect_details) — GET /projects/{projectId}/ai-candidates — ROLE_REVIEW_REQUIRED — lỗi mặt đường hư hỏng vết nứt ổ gà hồ sơ lỗi | dự án danh sách dự án tổng quan dự án",
+      "parameters": [],
+      "roles": [],
+      "role_source": "BE_RESEARCH_9cfadaa06",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "accountId",
+        "email",
+        "fullName",
+        "internalUuid",
+        "phone",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_NO_PII_EGRESS",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "BE_RESEARCH_9cfadaa06_ONLY"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_ai_candidates_by_detectionid",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/ai-candidates/{detectionId}",
+      "rel_path": "/projects/{projectId}/ai-candidates/{detectionId}",
+      "canonical_path": "/projects/{param}/ai-candidates/{param}",
+      "module": "AiMockRuns",
+      "batch_group": "batch_2_defects_cases",
+      "domains": [
+        "project",
+        "defect"
+      ],
+      "summary": "",
+      "semantic_description": "Module AiMockRuns — GET /projects/{projectId}/ai-candidates/{detectionId} — lỗi mặt đường hư hỏng vết nứt ổ gà hồ sơ lỗi | dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "detectionId (path*)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_candidate_decisions_by_decisionid",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/candidate-decisions/{decisionId}",
+      "rel_path": "/projects/{projectId}/candidate-decisions/{decisionId}",
+      "canonical_path": "/projects/{param}/candidate-decisions/{param}",
+      "module": "Candidates",
+      "batch_group": "batch_2_defects_cases",
+      "domains": [
+        "project",
+        "defect"
+      ],
+      "summary": "",
+      "semantic_description": "Module Candidates — GET /projects/{projectId}/candidate-decisions/{decisionId} — lỗi mặt đường hư hỏng vết nứt ổ gà hồ sơ lỗi | dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "decisionId (path*)"
+      ],
+      "roles": [
+        "PM"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_candidates",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/candidates",
+      "rel_path": "/projects/{projectId}/candidates",
+      "canonical_path": "/projects/{param}/candidates",
+      "module": "Candidates",
+      "batch_group": "batch_2_defects_cases",
+      "domains": [
+        "project",
+        "defect"
+      ],
+      "summary": "",
+      "semantic_description": "Module Candidates — GET /projects/{projectId}/candidates — lỗi mặt đường hư hỏng vết nứt ổ gà hồ sơ lỗi | dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "sourceKind (query)",
+        "sourceId (query)",
+        "expand (query)",
+        "pageSize (query)",
+        "cursor (query)"
+      ],
+      "roles": [
+        "PM"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": true,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_repair_packages_by_packageid_items_by_itemid_s",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/repair-packages/{packageId}/items/{itemId}/source-defect",
+      "rel_path": "/projects/{projectId}/repair-packages/{packageId}/items/{itemId}/source-defect",
+      "canonical_path": "/projects/{param}/repair-packages/{param}/items/{param}/source-defect",
+      "module": "WebCoordination",
+      "batch_group": "batch_2_defects_cases",
+      "domains": [
+        "project",
+        "defect",
+        "repair"
+      ],
+      "summary": "",
+      "semantic_description": "Module WebCoordination — GET /projects/{projectId}/repair-packages/{packageId}/items/{itemId}/source-defect — lỗi mặt đường hư hỏng vết nứt ổ gà hồ sơ lỗi | sửa chữa gói sửa chữa chính sách fast track tiến độ nghiệm thu an toàn | dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "packageId (path*)",
+        "itemId (path*)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_fast_track_policies_current",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/fast-track-policies/current",
+      "rel_path": "/projects/{projectId}/fast-track-policies/current",
+      "canonical_path": "/projects/{param}/fast-track-policies/current",
+      "module": "RC4.1_9cfadaa06 (check_action_eligibility)",
+      "batch_group": "batch_2_repairs_policies",
+      "domains": [
+        "project",
+        "repair"
+      ],
+      "summary": "SOURCE_REVIEW",
+      "semantic_description": "Module RC4.1_9cfadaa06 (check_action_eligibility) — GET /projects/{projectId}/fast-track-policies/current — SOURCE_REVIEW — dự án danh sách dự án tổng quan dự án",
+      "parameters": [],
+      "roles": [
+        "PM"
+      ],
+      "role_source": "BE_RESEARCH_9cfadaa06",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "BE_RESEARCH_9cfadaa06_ONLY"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_fast_track_policies_drafts_by_draftid",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/fast-track-policies/drafts/{draftId}",
+      "rel_path": "/projects/{projectId}/fast-track-policies/drafts/{draftId}",
+      "canonical_path": "/projects/{param}/fast-track-policies/drafts/{param}",
+      "module": "RC4.1_9cfadaa06 (check_action_eligibility)",
+      "batch_group": "batch_2_repairs_policies",
+      "domains": [
+        "project",
+        "repair"
+      ],
+      "summary": "SOURCE_REVIEW",
+      "semantic_description": "Module RC4.1_9cfadaa06 (check_action_eligibility) — GET /projects/{projectId}/fast-track-policies/drafts/{draftId} — SOURCE_REVIEW — dự án danh sách dự án tổng quan dự án",
+      "parameters": [],
+      "roles": [
+        "PM"
+      ],
+      "role_source": "BE_RESEARCH_9cfadaa06",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "BE_RESEARCH_9cfadaa06_ONLY"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_fast_track_policies_revisions_by_revisionid",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/fast-track-policies/revisions/{revisionId}",
+      "rel_path": "/projects/{projectId}/fast-track-policies/revisions/{revisionId}",
+      "canonical_path": "/projects/{param}/fast-track-policies/revisions/{param}",
+      "module": "RC4.1_9cfadaa06 (check_action_eligibility)",
+      "batch_group": "batch_2_repairs_policies",
+      "domains": [
+        "project",
+        "repair"
+      ],
+      "summary": "SOURCE_REVIEW",
+      "semantic_description": "Module RC4.1_9cfadaa06 (check_action_eligibility) — GET /projects/{projectId}/fast-track-policies/revisions/{revisionId} — SOURCE_REVIEW — dự án danh sách dự án tổng quan dự án",
+      "parameters": [],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "BE_RESEARCH_9cfadaa06",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "BE_RESEARCH_9cfadaa06_ONLY"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_repair_packages",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/repair-packages",
+      "rel_path": "/projects/{projectId}/repair-packages",
+      "canonical_path": "/projects/{param}/repair-packages",
+      "module": "DiscoveryCollections",
+      "batch_group": "batch_2_repairs_policies",
+      "domains": [
+        "project",
+        "repair"
+      ],
+      "summary": "",
+      "semantic_description": "Module DiscoveryCollections — GET /projects/{projectId}/repair-packages — sửa chữa gói sửa chữa chính sách fast track tiến độ nghiệm thu an toàn | dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "limit (query)",
+        "cursor (query)"
+      ],
+      "roles": [],
+      "role_source": "UNSPECIFIED_IN_OPENAPI",
+      "requires_project_scope": true,
+      "supports_pagination": true,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_repair_packages_by_packageid",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/repair-packages/{packageId}",
+      "rel_path": "/projects/{projectId}/repair-packages/{packageId}",
+      "canonical_path": "/projects/{param}/repair-packages/{param}",
+      "module": "RC4.1_9cfadaa06 (get_repair_status)",
+      "batch_group": "batch_2_repairs_policies",
+      "domains": [
+        "project",
+        "repair"
+      ],
+      "summary": "SOURCE_REVIEW",
+      "semantic_description": "Module RC4.1_9cfadaa06 (get_repair_status) — GET /projects/{projectId}/repair-packages/{packageId} — SOURCE_REVIEW — sửa chữa gói sửa chữa chính sách fast track tiến độ nghiệm thu an toàn | dự án danh sách dự án tổng quan dự án",
+      "parameters": [],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "BE_RESEARCH_9cfadaa06",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "BE_RESEARCH_9cfadaa06_ONLY"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_repair_packages_by_packageid_execution",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/repair-packages/{packageId}/execution",
+      "rel_path": "/projects/{projectId}/repair-packages/{packageId}/execution",
+      "canonical_path": "/projects/{param}/repair-packages/{param}/execution",
+      "module": "RC4.1_9cfadaa06 (get_repair_status)",
+      "batch_group": "batch_2_repairs_policies",
+      "domains": [
+        "project",
+        "repair"
+      ],
+      "summary": "SOURCE_REVIEW",
+      "semantic_description": "Module RC4.1_9cfadaa06 (get_repair_status) — GET /projects/{projectId}/repair-packages/{packageId}/execution — SOURCE_REVIEW — sửa chữa gói sửa chữa chính sách fast track tiến độ nghiệm thu an toàn | dự án danh sách dự án tổng quan dự án",
+      "parameters": [],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "BE_RESEARCH_9cfadaa06",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "BE_RESEARCH_9cfadaa06_ONLY"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_repair_packages_by_packageid_items",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/repair-packages/{packageId}/items",
+      "rel_path": "/projects/{projectId}/repair-packages/{packageId}/items",
+      "canonical_path": "/projects/{param}/repair-packages/{param}/items",
+      "module": "DiscoveryCollections",
+      "batch_group": "batch_2_repairs_policies",
+      "domains": [
+        "project",
+        "repair"
+      ],
+      "summary": "",
+      "semantic_description": "Module DiscoveryCollections — GET /projects/{projectId}/repair-packages/{packageId}/items — sửa chữa gói sửa chữa chính sách fast track tiến độ nghiệm thu an toàn | dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "packageId (path*)",
+        "limit (query)",
+        "cursor (query)",
+        "mode (query)"
+      ],
+      "roles": [],
+      "role_source": "UNSPECIFIED_IN_OPENAPI",
+      "requires_project_scope": true,
+      "supports_pagination": true,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_repair_packages_by_packageid_items_by_itemid",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/repair-packages/{packageId}/items/{itemId}",
+      "rel_path": "/projects/{projectId}/repair-packages/{packageId}/items/{itemId}",
+      "canonical_path": "/projects/{param}/repair-packages/{param}/items/{param}",
+      "module": "Repairs",
+      "batch_group": "batch_2_repairs_policies",
+      "domains": [
+        "project",
+        "repair"
+      ],
+      "summary": "",
+      "semantic_description": "Module Repairs — GET /projects/{projectId}/repair-packages/{packageId}/items/{itemId} — sửa chữa gói sửa chữa chính sách fast track tiến độ nghiệm thu an toàn | dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "packageId (path*)",
+        "itemId (path*)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_repair_packages_by_packageid_items_by_itemid_e",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/repair-packages/{packageId}/items/{itemId}/eligibility",
+      "rel_path": "/projects/{projectId}/repair-packages/{packageId}/items/{itemId}/eligibility",
+      "canonical_path": "/projects/{param}/repair-packages/{param}/items/{param}/eligibility",
+      "module": "RepairEligibility",
+      "batch_group": "batch_2_repairs_policies",
+      "domains": [
+        "project",
+        "repair"
+      ],
+      "summary": "",
+      "semantic_description": "Module RepairEligibility — GET /projects/{projectId}/repair-packages/{packageId}/items/{itemId}/eligibility — sửa chữa gói sửa chữa chính sách fast track tiến độ nghiệm thu an toàn | dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "packageId (path*)",
+        "itemId (path*)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "BE_RESEARCH_9cfadaa06",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_repair_packages_by_packageid_items_by_itemid_h",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/repair-packages/{packageId}/items/{itemId}/history",
+      "rel_path": "/projects/{projectId}/repair-packages/{packageId}/items/{itemId}/history",
+      "canonical_path": "/projects/{param}/repair-packages/{param}/items/{param}/history",
+      "module": "Repairs",
+      "batch_group": "batch_2_repairs_policies",
+      "domains": [
+        "project",
+        "repair"
+      ],
+      "summary": "",
+      "semantic_description": "Module Repairs — GET /projects/{projectId}/repair-packages/{packageId}/items/{itemId}/history — sửa chữa gói sửa chữa chính sách fast track tiến độ nghiệm thu an toàn | dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "packageId (path*)",
+        "itemId (path*)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_repair_packages_by_packageid_items_by_itemid_n",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/repair-packages/{packageId}/items/{itemId}/notification-supervisor",
+      "rel_path": "/projects/{projectId}/repair-packages/{packageId}/items/{itemId}/notification-supervisor",
+      "canonical_path": "/projects/{param}/repair-packages/{param}/items/{param}/notification-supervisor",
+      "module": "NotificationSupervisor",
+      "batch_group": "batch_2_repairs_policies",
+      "domains": [
+        "project",
+        "repair"
+      ],
+      "summary": "",
+      "semantic_description": "Module NotificationSupervisor — GET /projects/{projectId}/repair-packages/{packageId}/items/{itemId}/notification-supervisor — sửa chữa gói sửa chữa chính sách fast track tiến độ nghiệm thu an toàn | dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "packageId (path*)",
+        "itemId (path*)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_repair_packages_by_packageid_items_by_itemid_p",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/repair-packages/{packageId}/items/{itemId}/planning",
+      "rel_path": "/projects/{projectId}/repair-packages/{packageId}/items/{itemId}/planning",
+      "canonical_path": "/projects/{param}/repair-packages/{param}/items/{param}/planning",
+      "module": "WebCoordination",
+      "batch_group": "batch_2_repairs_policies",
+      "domains": [
+        "project",
+        "repair"
+      ],
+      "summary": "",
+      "semantic_description": "Module WebCoordination — GET /projects/{projectId}/repair-packages/{packageId}/items/{itemId}/planning — sửa chữa gói sửa chữa chính sách fast track tiến độ nghiệm thu an toàn | dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "packageId (path*)",
+        "itemId (path*)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_repair_packages_by_packageid_items_by_itemid_s",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/repair-packages/{packageId}/items/{itemId}/safety-measures",
+      "rel_path": "/projects/{projectId}/repair-packages/{packageId}/items/{itemId}/safety-measures",
+      "canonical_path": "/projects/{param}/repair-packages/{param}/items/{param}/safety-measures",
+      "module": "RepairSafety",
+      "batch_group": "batch_2_repairs_policies",
+      "domains": [
+        "project",
+        "repair"
+      ],
+      "summary": "",
+      "semantic_description": "Module RepairSafety — GET /projects/{projectId}/repair-packages/{packageId}/items/{itemId}/safety-measures — sửa chữa gói sửa chữa chính sách fast track tiến độ nghiệm thu an toàn | dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "packageId (path*)",
+        "itemId (path*)"
+      ],
+      "roles": [],
+      "role_source": "UNSPECIFIED_IN_OPENAPI",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_repair_packages_by_packageid_items_by_itemid_s",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/repair-packages/{packageId}/items/{itemId}/safety-measures/{measureId}",
+      "rel_path": "/projects/{projectId}/repair-packages/{packageId}/items/{itemId}/safety-measures/{measureId}",
+      "canonical_path": "/projects/{param}/repair-packages/{param}/items/{param}/safety-measures/{param}",
+      "module": "RepairSafety",
+      "batch_group": "batch_2_repairs_policies",
+      "domains": [
+        "project",
+        "repair"
+      ],
+      "summary": "",
+      "semantic_description": "Module RepairSafety — GET /projects/{projectId}/repair-packages/{packageId}/items/{itemId}/safety-measures/{measureId} — sửa chữa gói sửa chữa chính sách fast track tiến độ nghiệm thu an toàn | dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "packageId (path*)",
+        "itemId (path*)",
+        "measureId (path*)",
+        "Idempotency-Key (header)",
+        "If-Match (header)"
+      ],
+      "roles": [
+        "PM",
+        "SUP",
+        "CREW"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_repair_packages_by_packageid_items_by_itemid_t",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/repair-packages/{packageId}/items/{itemId}/temporary-safety-obligations",
+      "rel_path": "/projects/{projectId}/repair-packages/{packageId}/items/{itemId}/temporary-safety-obligations",
+      "canonical_path": "/projects/{param}/repair-packages/{param}/items/{param}/temporary-safety-obligations",
+      "module": "RepairPackages",
+      "batch_group": "batch_2_repairs_policies",
+      "domains": [
+        "project",
+        "repair"
+      ],
+      "summary": "",
+      "semantic_description": "Module RepairPackages — GET /projects/{projectId}/repair-packages/{packageId}/items/{itemId}/temporary-safety-obligations — sửa chữa gói sửa chữa chính sách fast track tiến độ nghiệm thu an toàn | dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "packageId (path*)",
+        "itemId (path*)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_repair_packages_by_packageid_planning",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/repair-packages/{packageId}/planning",
+      "rel_path": "/projects/{projectId}/repair-packages/{packageId}/planning",
+      "canonical_path": "/projects/{param}/repair-packages/{param}/planning",
+      "module": "WebCoordination",
+      "batch_group": "batch_2_repairs_policies",
+      "domains": [
+        "project",
+        "repair"
+      ],
+      "summary": "",
+      "semantic_description": "Module WebCoordination — GET /projects/{projectId}/repair-packages/{packageId}/planning — sửa chữa gói sửa chữa chính sách fast track tiến độ nghiệm thu an toàn | dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "packageId (path*)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_repair_policies",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/repair-policies",
+      "rel_path": "/projects/{projectId}/repair-policies",
+      "canonical_path": "/projects/{param}/repair-policies",
+      "module": "WebCoordination",
+      "batch_group": "batch_2_repairs_policies",
+      "domains": [
+        "project",
+        "repair"
+      ],
+      "summary": "",
+      "semantic_description": "Module WebCoordination — GET /projects/{projectId}/repair-policies — sửa chữa gói sửa chữa chính sách fast track tiến độ nghiệm thu an toàn | dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "kind (query)",
+        "defectTypeCode (query)",
+        "applicableOnly (query)",
+        "limit (query)",
+        "cursor (query)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": true,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_repair_policies_drafts_by_draftid",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/repair-policies/drafts/{draftId}",
+      "rel_path": "/projects/{projectId}/repair-policies/drafts/{draftId}",
+      "canonical_path": "/projects/{param}/repair-policies/drafts/{param}",
+      "module": "RepairPolicies",
+      "batch_group": "batch_2_repairs_policies",
+      "domains": [
+        "project",
+        "repair"
+      ],
+      "summary": "",
+      "semantic_description": "Module RepairPolicies — GET /projects/{projectId}/repair-policies/drafts/{draftId} — sửa chữa gói sửa chữa chính sách fast track tiến độ nghiệm thu an toàn | dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "draftId (path*)",
+        "Idempotency-Key (header)",
+        "If-Match (header)"
+      ],
+      "roles": [
+        "PM"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_repair_policies_revisions_by_revisionid",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/repair-policies/revisions/{revisionId}",
+      "rel_path": "/projects/{projectId}/repair-policies/revisions/{revisionId}",
+      "canonical_path": "/projects/{param}/repair-policies/revisions/{param}",
+      "module": "RepairPolicies",
+      "batch_group": "batch_2_repairs_policies",
+      "domains": [
+        "project",
+        "repair"
+      ],
+      "summary": "",
+      "semantic_description": "Module RepairPolicies — GET /projects/{projectId}/repair-policies/revisions/{revisionId} — sửa chữa gói sửa chữa chính sách fast track tiến độ nghiệm thu an toàn | dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "revisionId (path*)",
+        "Idempotency-Key (header)",
+        "If-Match (header)"
+      ],
+      "roles": [
+        "PM"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_work_package",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/work-package",
+      "rel_path": "/projects/{projectId}/work-package",
+      "canonical_path": "/projects/{param}/work-package",
+      "module": "ProjectWorkPackages",
+      "batch_group": "batch_2_repairs_policies",
+      "domains": [
+        "project",
+        "repair"
+      ],
+      "summary": "",
+      "semantic_description": "Module ProjectWorkPackages — GET /projects/{projectId}/work-package — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)"
+      ],
+      "roles": [
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_field_inspection_tasks_by_taskid_geometry",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/field-inspection-tasks/{taskId}/geometry",
+      "rel_path": "/projects/{projectId}/field-inspection-tasks/{taskId}/geometry",
+      "canonical_path": "/projects/{param}/field-inspection-tasks/{param}/geometry",
+      "module": "FieldInspectionWorkflow",
+      "batch_group": "batch_3_geometry_pavement",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module FieldInspectionWorkflow — GET /projects/{projectId}/field-inspection-tasks/{taskId}/geometry — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "taskId (path*)",
+        "Idempotency-Key (header)",
+        "If-Match (header)"
+      ],
+      "roles": [
+        "PM",
+        "SUP",
+        "CREW"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_geometry_location_impacts",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/geometry-location-impacts",
+      "rel_path": "/projects/{projectId}/geometry-location-impacts",
+      "canonical_path": "/projects/{param}/geometry-location-impacts",
+      "module": "PavementWorkflow",
+      "batch_group": "batch_3_geometry_pavement",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module PavementWorkflow — GET /projects/{projectId}/geometry-location-impacts — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "previousRouteVersionId (query)",
+        "newRouteVersionId (query)",
+        "Idempotency-Key (header)",
+        "If-Match (header)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_geometry_location_impacts_by_impactid",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/geometry-location-impacts/{impactId}",
+      "rel_path": "/projects/{projectId}/geometry-location-impacts/{impactId}",
+      "canonical_path": "/projects/{param}/geometry-location-impacts/{param}",
+      "module": "PavementWorkflow",
+      "batch_group": "batch_3_geometry_pavement",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module PavementWorkflow — GET /projects/{projectId}/geometry-location-impacts/{impactId} — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "impactId (path*)",
+        "Idempotency-Key (header)",
+        "If-Match (header)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_geometry_map_publications_by_publicationid",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/geometry-map-publications/{publicationId}",
+      "rel_path": "/projects/{projectId}/geometry-map-publications/{publicationId}",
+      "canonical_path": "/projects/{param}/geometry-map-publications/{param}",
+      "module": "PavementWorkflow",
+      "batch_group": "batch_3_geometry_pavement",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module PavementWorkflow — GET /projects/{projectId}/geometry-map-publications/{publicationId} — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "publicationId (path*)",
+        "Idempotency-Key (header)",
+        "If-Match (header)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_geometry_map_publications_by_publicationid_lay",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/geometry-map-publications/{publicationId}/layers/{layer}",
+      "rel_path": "/projects/{projectId}/geometry-map-publications/{publicationId}/layers/{layer}",
+      "canonical_path": "/projects/{param}/geometry-map-publications/{param}/layers/{param}",
+      "module": "PavementWorkflow",
+      "batch_group": "batch_3_geometry_pavement",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module PavementWorkflow — GET /projects/{projectId}/geometry-map-publications/{publicationId}/layers/{layer} — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "publicationId (path*)",
+        "layer (path*)",
+        "expectedContentHash (query)",
+        "limit (query)",
+        "bbox (query)",
+        "cursor (query)",
+        "routeVersionId (query)",
+        "segmentSetId (query)",
+        "Idempotency-Key (header)",
+        "If-Match (header)"
+      ],
+      "roles": [],
+      "role_source": "UNSPECIFIED_IN_OPENAPI",
+      "requires_project_scope": true,
+      "supports_pagination": true,
+      "sensitive_fields": [
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_geometry_package",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/geometry-package",
+      "rel_path": "/projects/{projectId}/geometry-package",
+      "canonical_path": "/projects/{param}/geometry-package",
+      "module": "GeometryWorkflow",
+      "batch_group": "batch_3_geometry_pavement",
+      "domains": [
+        "project",
+        "repair"
+      ],
+      "summary": "",
+      "semantic_description": "Module GeometryWorkflow — GET /projects/{projectId}/geometry-package — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "routeVersionId (query)",
+        "segmentSetId (query)",
+        "Idempotency-Key (header)",
+        "If-Match (header)"
+      ],
+      "roles": [
+        "PM",
+        "SUP",
+        "OP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_pavement_layouts_by_layoutid",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/pavement-layouts/{layoutId}",
+      "rel_path": "/projects/{projectId}/pavement-layouts/{layoutId}",
+      "canonical_path": "/projects/{param}/pavement-layouts/{param}",
+      "module": "PavementWorkflow",
+      "batch_group": "batch_3_geometry_pavement",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module PavementWorkflow — GET /projects/{projectId}/pavement-layouts/{layoutId} — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "layoutId (path*)",
+        "Idempotency-Key (header)",
+        "If-Match (header)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_road_geometry_drafts_by_draftid",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/road-geometry-drafts/{draftId}",
+      "rel_path": "/projects/{projectId}/road-geometry-drafts/{draftId}",
+      "canonical_path": "/projects/{param}/road-geometry-drafts/{param}",
+      "module": "GeometryWorkflow",
+      "batch_group": "batch_3_geometry_pavement",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module GeometryWorkflow — GET /projects/{projectId}/road-geometry-drafts/{draftId} — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "draftId (path*)",
+        "Idempotency-Key (header)",
+        "If-Match (header)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_road_geometry_drafts_by_draftid_readiness",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/road-geometry-drafts/{draftId}/readiness",
+      "rel_path": "/projects/{projectId}/road-geometry-drafts/{draftId}/readiness",
+      "canonical_path": "/projects/{param}/road-geometry-drafts/{param}/readiness",
+      "module": "GeometryWorkflow",
+      "batch_group": "batch_3_geometry_pavement",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module GeometryWorkflow — GET /projects/{projectId}/road-geometry-drafts/{draftId}/readiness — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "draftId (path*)",
+        "Idempotency-Key (header)",
+        "If-Match (header)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_road_sections_by_roadsectionid_geometry_drafts",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/road-sections/{roadSectionId}/geometry-drafts/{draftId}",
+      "rel_path": "/projects/{projectId}/road-sections/{roadSectionId}/geometry-drafts/{draftId}",
+      "canonical_path": "/projects/{param}/road-sections/{param}/geometry-drafts/{param}",
+      "module": "GeometryWorkflow",
+      "batch_group": "batch_3_geometry_pavement",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module GeometryWorkflow — GET /projects/{projectId}/road-sections/{roadSectionId}/geometry-drafts/{draftId} — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "draftId (path*)",
+        "roadSectionId (path*)",
+        "Idempotency-Key (header)",
+        "If-Match (header)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_road_sections_by_roadsectionid_versions_by_rou",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/road-sections/{roadSectionId}/versions/{routeVersionId}/geometry",
+      "rel_path": "/projects/{projectId}/road-sections/{roadSectionId}/versions/{routeVersionId}/geometry",
+      "canonical_path": "/projects/{param}/road-sections/{param}/versions/{param}/geometry",
+      "module": "GeometryWorkflow",
+      "batch_group": "batch_3_geometry_pavement",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module GeometryWorkflow — GET /projects/{projectId}/road-sections/{roadSectionId}/versions/{routeVersionId}/geometry — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "roadSectionId (path*)",
+        "routeVersionId (path*)",
+        "Idempotency-Key (header)",
+        "If-Match (header)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "geoJson",
+        "gpsCoordinates",
+        "internalUuid",
+        "mediaUrls",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_road_sections_by_roadsectionid_versions_by_rou",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/road-sections/{roadSectionId}/versions/{routeVersionId}/segment-sets",
+      "rel_path": "/projects/{projectId}/road-sections/{roadSectionId}/versions/{routeVersionId}/segment-sets",
+      "canonical_path": "/projects/{param}/road-sections/{param}/versions/{param}/segment-sets",
+      "module": "GeometryWorkflow",
+      "batch_group": "batch_3_geometry_pavement",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module GeometryWorkflow — GET /projects/{projectId}/road-sections/{roadSectionId}/versions/{routeVersionId}/segment-sets — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "roadSectionId (path*)",
+        "routeVersionId (path*)",
+        "pageSize (query)",
+        "cursor (query)",
+        "status (query)"
+      ],
+      "roles": [],
+      "role_source": "UNSPECIFIED_IN_OPENAPI",
+      "requires_project_scope": true,
+      "supports_pagination": true,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_road_sections_by_roadsectionid_versions_by_rou",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/road-sections/{roadSectionId}/versions/{routeVersionId}/segment-sets/{segmentSetId}/pavement-layouts",
+      "rel_path": "/projects/{projectId}/road-sections/{roadSectionId}/versions/{routeVersionId}/segment-sets/{segmentSetId}/pavement-layouts",
+      "canonical_path": "/projects/{param}/road-sections/{param}/versions/{param}/segment-sets/{param}/pavement-layouts",
+      "module": "PavementWorkflow",
+      "batch_group": "batch_3_geometry_pavement",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module PavementWorkflow — GET /projects/{projectId}/road-sections/{roadSectionId}/versions/{routeVersionId}/segment-sets/{segmentSetId}/pavement-layouts — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "roadSectionId (path*)",
+        "routeVersionId (path*)",
+        "segmentSetId (path*)",
+        "pageSize (query)",
+        "cursor (query)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": true,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_road_sections_by_roadsectionid_versions_by_rou",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/road-sections/{roadSectionId}/versions/{routeVersionId}/segment-sets/{setId}",
+      "rel_path": "/projects/{projectId}/road-sections/{roadSectionId}/versions/{routeVersionId}/segment-sets/{setId}",
+      "canonical_path": "/projects/{param}/road-sections/{param}/versions/{param}/segment-sets/{param}",
+      "module": "GeometryWorkflow",
+      "batch_group": "batch_3_geometry_pavement",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module GeometryWorkflow — GET /projects/{projectId}/road-sections/{roadSectionId}/versions/{routeVersionId}/segment-sets/{setId} — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "roadSectionId (path*)",
+        "routeVersionId (path*)",
+        "setId (path*)",
+        "Idempotency-Key (header)",
+        "If-Match (header)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_projects_by_projectid_route_systems",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/projects/{projectId}/route-systems",
+      "rel_path": "/projects/{projectId}/route-systems",
+      "canonical_path": "/projects/{param}/route-systems",
+      "module": "GeometryWorkflow",
+      "batch_group": "batch_3_geometry_pavement",
+      "domains": [
+        "project"
+      ],
+      "summary": "",
+      "semantic_description": "Module GeometryWorkflow — GET /projects/{projectId}/route-systems — dự án danh sách dự án tổng quan dự án",
+      "parameters": [
+        "projectId (path*)",
+        "Idempotency-Key (header)",
+        "If-Match (header)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": true,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_ready",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/ready",
+      "rel_path": "/ready",
+      "canonical_path": "/ready",
+      "module": "RoadGuardSystem.eAPI",
+      "batch_group": "batch_3_geometry_pavement",
+      "domains": [],
+      "summary": "",
+      "semantic_description": "Module RoadGuardSystem.eAPI — GET /ready",
+      "parameters": [],
+      "roles": [],
+      "role_source": "UNSPECIFIED_IN_OPENAPI",
+      "requires_project_scope": false,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_me",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/me",
+      "rel_path": "/me",
+      "canonical_path": "/me",
+      "module": "Me",
+      "batch_group": "batch_4_operations_support",
+      "domains": [],
+      "summary": "",
+      "semantic_description": "Module Me — GET /me",
+      "parameters": [],
+      "roles": [],
+      "role_source": "UNSPECIFIED_IN_OPENAPI",
+      "requires_project_scope": false,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_me_phone_number",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/me/phone-number",
+      "rel_path": "/me/phone-number",
+      "canonical_path": "/me/phone-number",
+      "module": "Me",
+      "batch_group": "batch_4_operations_support",
+      "domains": [],
+      "summary": "",
+      "semantic_description": "Module Me — GET /me/phone-number",
+      "parameters": [],
+      "roles": [],
+      "role_source": "UNSPECIFIED_IN_OPENAPI",
+      "requires_project_scope": false,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_notifications",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/notifications",
+      "rel_path": "/notifications",
+      "canonical_path": "/notifications",
+      "module": "Notifications",
+      "batch_group": "batch_4_operations_support",
+      "domains": [],
+      "summary": "",
+      "semantic_description": "Module Notifications — GET /notifications",
+      "parameters": [
+        "cursor (query)",
+        "limit (query)"
+      ],
+      "roles": [],
+      "role_source": "UNSPECIFIED_IN_OPENAPI",
+      "requires_project_scope": false,
+      "supports_pagination": true,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_notifications_by_notificationid",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/notifications/{notificationId}",
+      "rel_path": "/notifications/{notificationId}",
+      "canonical_path": "/notifications/{param}",
+      "module": "Notifications",
+      "batch_group": "batch_4_operations_support",
+      "domains": [],
+      "summary": "",
+      "semantic_description": "Module Notifications — GET /notifications/{notificationId}",
+      "parameters": [
+        "notificationId (path*)"
+      ],
+      "roles": [],
+      "role_source": "UNSPECIFIED_IN_OPENAPI",
+      "requires_project_scope": false,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_notifications_by_notificationid_scope",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/notifications/{notificationId}/scope",
+      "rel_path": "/notifications/{notificationId}/scope",
+      "canonical_path": "/notifications/{param}/scope",
+      "module": "H6NotificationOperations",
+      "batch_group": "batch_4_operations_support",
+      "domains": [],
+      "summary": "",
+      "semantic_description": "Module H6NotificationOperations — GET /notifications/{notificationId}/scope",
+      "parameters": [
+        "notificationId (path*)"
+      ],
+      "roles": [],
+      "role_source": "UNSPECIFIED_IN_OPENAPI",
+      "requires_project_scope": false,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_processing_jobs_by_jobid",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/processing-jobs/{jobId}",
+      "rel_path": "/processing-jobs/{jobId}",
+      "canonical_path": "/processing-jobs/{param}",
+      "module": "ProcessingV",
+      "batch_group": "batch_4_operations_support",
+      "domains": [],
+      "summary": "",
+      "semantic_description": "Module ProcessingV — GET /processing-jobs/{jobId}",
+      "parameters": [
+        "jobId (path*)"
+      ],
+      "roles": [
+        "PM",
+        "SUP",
+        "OP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": false,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_public_publications_by_publicid",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/public/publications/{publicId}",
+      "rel_path": "/public/publications/{publicId}",
+      "canonical_path": "/public/publications/{param}",
+      "module": "PublicPublications",
+      "batch_group": "batch_4_operations_support",
+      "domains": [],
+      "summary": "",
+      "semantic_description": "Module PublicPublications — GET /public/publications/{publicId}",
+      "parameters": [
+        "publicId (path*)"
+      ],
+      "roles": [],
+      "role_source": "UNSPECIFIED_IN_OPENAPI",
+      "requires_project_scope": false,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_retention_holds_by_id",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/retention/holds/{id}",
+      "rel_path": "/retention/holds/{id}",
+      "canonical_path": "/retention/holds/{param}",
+      "module": "Retention",
+      "batch_group": "batch_4_operations_support",
+      "domains": [],
+      "summary": "",
+      "semantic_description": "Module Retention — GET /retention/holds/{id}",
+      "parameters": [
+        "id (path*)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": false,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    },
+    {
+      "tool_id": "get_validation_runs_by_runid",
+      "live_operation": null,
+      "method": "GET",
+      "path": "/api/v1/validation-runs/{runId}",
+      "rel_path": "/validation-runs/{runId}",
+      "canonical_path": "/validation-runs/{param}",
+      "module": "ProcessingV",
+      "batch_group": "batch_4_operations_support",
+      "domains": [],
+      "summary": "",
+      "semantic_description": "Module ProcessingV — GET /validation-runs/{runId}",
+      "parameters": [
+        "runId (path*)"
+      ],
+      "roles": [
+        "PM",
+        "SUP"
+      ],
+      "role_source": "OPENAPI_TEXT",
+      "requires_project_scope": false,
+      "supports_pagination": false,
+      "sensitive_fields": [
+        "internalUuid",
+        "projectId"
+      ],
+      "egress_policy": "LOCAL_ONLY_DEFAULT",
+      "lifecycle_status": "ENABLED",
+      "enabled": true,
+      "source_origin": "openapi.json"
+    }
+  ],
+  "owner_approval": {
+    "approved_scope": "LEVEL_2_AND_3_FULL_125_GET_READ_ONLY",
+    "read_only": true,
+    "egress_policy": "NO_PII_TO_EXTERNAL_MODEL",
+    "approved_at": "2026-12-17T13:53:29+07:00"
+  }
+}

@@ -21,7 +21,15 @@ from .index import IndexError, SQLiteKnowledgeIndex, eligible, make_fts
 
 LOGGER = logging.getLogger(__name__)
 ENUM = re.compile(r"[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*")
-STOP_WORDS = frozenset("a an the of for and what how la cua va mot nhung trong toi nao gi".split())
+STOP_WORDS = frozenset(
+    "a the of for and what how is are be to in on at by with from this that "
+    "la cua va mot nhung trong toi nao gi co duoc khong hay ve cho voi tu den khi "
+    "theo cac nay em sep ban can muon biet hoi xem xin vui long hien tai nhu "
+    "the thi bi da dang se o ra vao".split()
+)
+NEGATED_ENUM = re.compile(
+    r"(?i)\b(?:khong(?:\s+(?:can|dung|ap dung|xem|noi den))?|loai|tru|bo qua)\s+([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*)\b"
+)
 MAX_QUERY_TERMS = 24
 MAX_VECTOR_CANDIDATES = 100
 CONFLICT_PREFIX = "[XUNG ĐỘT] Cần đối chiếu nhóm nguồn hoặc các phiên bản đang cùng áp dụng.\n"
@@ -60,12 +68,14 @@ def _edit_one(left: str, right: str) -> bool:
 
 def _typo_match(terms: tuple[str, ...], tokens: set[str]) -> bool:
     missing = set(terms) - tokens
-    if len(terms) < 2 or len(missing) != 1:
+    if len(terms) < 2 or not (1 <= len(missing) <= 2) or len(terms) - len(missing) < 1:
         return False
-    term = missing.pop()
-    if not term.isalpha() or len(term) < 4:
-        return False
-    return any(_edit_one(term, word) for word in tokens if word.isalpha() and len(word) >= 3)
+    for term in missing:
+        if not term.isalpha() or len(term) < 4:
+            return False
+        if not any(_edit_one(term, word) for word in tokens if word.isalpha() and len(word) >= 3):
+            return False
+    return True
 
 
 def _keyword_hits(
@@ -96,9 +106,39 @@ def _keyword_hits(
         matches.append((not phrase, scores.get(row["rowid"], 0.0), row["chunk_id"], row))
     if matches:
         return [item[3] for item in sorted(matches)], "fts5" if fts else "token"
-    # Require an exact anchor. Never turn a one-word miss into a broad recommendation.
+    # Try bounded 1-2 word typo recovery while requiring at least one exact anchor.
     fuzzy = [row for row in rows if _typo_match(terms, set(row["tokens"].split()))]
-    return sorted(fuzzy, key=lambda row: row["chunk_id"]), "fts5" if fts else "token"
+    if fuzzy:
+        return sorted(fuzzy, key=lambda row: row["chunk_id"]), "fts5" if fts else "token"
+    # Natural-language lexical fallback for longer questions (>= 6 content terms)
+    # without turning short negative probes into false positives.
+    if len(terms) >= 6:
+        min_overlap = max(3, (len(terms) * 55 + 99) // 100)
+        or_scores: dict[int, float] = {}
+        if fts:
+            or_expr = " OR ".join(f'"{term}"' for term in terms)
+            or_scores = dict(connection.execute(
+                "SELECT rowid, bm25(scoped_fts) FROM scoped_fts WHERE scoped_fts MATCH ?",
+                (or_expr,),
+            ).fetchall())
+        relaxed = []
+        for row in rows:
+            if fts and row["rowid"] not in or_scores:
+                continue
+            row_tokens = set(row["tokens"].split())
+            overlap = len(term_set & row_tokens)
+            if overlap < min_overlap:
+                typo_bonus = sum(
+                    1 for t in (term_set - row_tokens)
+                    if t.isalpha() and len(t) >= 4
+                    and any(_edit_one(t, w) for w in row_tokens if w.isalpha() and len(w) >= 3)
+                )
+                overlap += typo_bonus
+            if overlap >= min_overlap:
+                relaxed.append((-overlap, or_scores.get(row["rowid"], 0.0), row["chunk_id"], row))
+        if relaxed:
+            return [item[3] for item in sorted(relaxed)], "fts5" if fts else "token"
+    return [], "fts5" if fts else "token"
 
 
 def _score_groups(specs: Sequence[SourceSpec]) -> dict[tuple[str, str], set[str]]:
@@ -219,10 +259,17 @@ class SQLiteRetriever:
         return {key: rank for rank, (_, key) in enumerate(ranked, 1)}
 
     async def search(self, query: RetrievalQuery) -> SearchResult:
+        negated_enums = {match.group(1) for match in NEGATED_ENUM.finditer(fold(query.text))}
         originals = tokenize(query.text)
-        exact_codes = {word for word in originals if ENUM.fullmatch(word) and len(word) > 1}
+        exact_codes = {
+            word for word in originals
+            if ENUM.fullmatch(word) and len(word) > 1 and word not in negated_enums
+        }
         terms = tuple(
-            dict.fromkeys(fold(word) for word in originals if word in exact_codes or fold(word) not in STOP_WORDS)
+            dict.fromkeys(
+                fold(word) for word in originals
+                if word not in negated_enums and (word in exact_codes or fold(word) not in STOP_WORDS)
+            )
         )
         if not terms or len(terms) > MAX_QUERY_TERMS:
             return SearchResult("no_evidence")

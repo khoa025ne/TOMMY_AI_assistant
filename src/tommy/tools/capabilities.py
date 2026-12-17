@@ -38,6 +38,9 @@ class SourceCapabilities:
         elif capability_id == ToolName.GET_DEFECT_DETAILS:
             configured = configured and actor is not None and actor.role == Role.PM
             reason = "pm_defect_read_required"
+        elif capability_id == ToolName.GET_DRONE_MISSIONS:
+            configured = configured and actor is not None and actor.role == Role.PM
+            reason = "pm_drone_read_required"
         elif capability_id not in {*ToolName, CapabilityId.NAVIGATION, CapabilityId.ROADGUARD}:
             configured = False
             reason = "outside_tools_lane"
