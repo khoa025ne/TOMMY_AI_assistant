@@ -264,7 +264,7 @@ verify_qa_data_and_ledger() {
   docker exec "${CID}" python -c '
 import sqlite3
 c1 = sqlite3.connect("file:/data/live-history.db?mode=ro", uri=True)
-row = c1.execute("SELECT id, title FROM live_conversations WHERE id = ?", ("qa-persist-conv-rc2",)).fetchone()
+row = c1.execute("SELECT conversation_id, title FROM live_conversations WHERE conversation_id = ?", ("qa-persist-conv-rc2",)).fetchone()
 c1.close()
 assert row == ("qa-persist-conv-rc2", "QA Persistence Probe RC2"), f"Sentinel mismatch: {row}"
 c2 = sqlite3.connect("file:/data/tommy.db?mode=ro", uri=True)
