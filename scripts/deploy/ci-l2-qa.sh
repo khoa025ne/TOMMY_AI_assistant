@@ -442,8 +442,10 @@ verify_qa_data_and_ledger "post-default-rollback-v1"
 echo "L2-09_DEFAULT_ROLLBACK_AFTER_FORCED_FAILURE=PASS" >> l2-evidence/l2-09-update-rollback.txt
 
 # 4c. Post-migration schema-changed failure -> MUST exit 3 with BLOCKED_SCHEMA_MIGRATED (refuse blind auto-rollback!)
-printf 'FROM tommy-api:ci-qa\nENTRYPOINT ["/app/.venv/bin/python", "-c", "import sqlite3,sys; c=sqlite3.connect(\"/data/tommy.db\"); c.execute(\"UPDATE alembic_version SET version_num=\\\"9999_broken_mig\\\"\"); c.commit(); c.close(); sys.exit(1)"]\n' \
-  | docker build -t 127.0.0.1:5000/tommy-api:post-mig-fail - >/dev/null
+cat <<'DOCKERFILE' | docker build -t 127.0.0.1:5000/tommy-api:post-mig-fail - >/dev/null
+FROM tommy-api:ci-qa
+ENTRYPOINT ["/app/.venv/bin/python", "-c", "import sqlite3,sys; c=sqlite3.connect('/data/tommy.db'); c.execute('UPDATE alembic_version SET version_num=?', ('9999_broken_mig',)); c.commit(); c.close(); sys.exit(1)"]
+DOCKERFILE
 docker push 127.0.0.1:5000/tommy-api:post-mig-fail >/dev/null
 POST_MIG_DIGEST="$(docker inspect --format='{{index .RepoDigests 0}}' 127.0.0.1:5000/tommy-api:post-mig-fail)"
 set +e
